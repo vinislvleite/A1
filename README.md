@@ -7,7 +7,7 @@
 
 O **Orçamento Fácil** é um aplicativo mobile de controle financeiro pessoal moderno, intuitivo e com foco em **privacidade e segurança**. 
 
-Ele funciona **100% offline**, armazenando todos os registros contábeis exclusivamente no próprio dispositivo por meio de um banco de dados SQLite local, com isolamento multiusuário e criptografia derivada de senha (SHA-256 + HMAC).
+Ele segue a arquitetura **Offline-First**, armazenando todos os registros financeiros localmente no dispositivo por meio de um banco de dados SQLite isolado por usuário com criptografia derivada de senha (SHA-256 + HMAC) e sem compartilhamento de dados pessoais com terceiros (LGPD). Recursos opcionais online (cotação cambial via `ExchangeRate-API` e médias nacionais via `IBGE API`) usam estritamente HTTPS com cache local e fallback automático para operação integral sem internet.
 
 ---
 
@@ -45,6 +45,10 @@ Ele funciona **100% offline**, armazenando todos os registros contábeis exclusi
 - **Backup Criptografado com Rotação:** Backups diários automáticos (retenção de 7 dias) e importação/exportação externa de arquivo `.json`.
 - **Controle Sensorial:** Alternância entre alertas sonoros e modo silencioso para notificações financeiras.
 - **Diálogos Próprios Padronizados:** Sistema de modais nativo consistente com a identidade dark fintech.
+- **Relatórios e Gráficos SVG (`US53–US62`):** Resumo mensal, evolução semanal/mensal do saldo, KPIs, visão rápida, relatório anual com exportação em imagem PNG (`react-native-view-shot`), grade anual, comparativos mês/ano, gastos por dia da semana, fluxo em cascata e dispersão com correlação de Pearson.
+- **Insights e Previsões (`US63–US68`):** Comparação com média nacional IBGE/POF (HTTPS + fallback offline), alertas de aumento de gastos, recomendações de economia e previsão de saldo para 30 dias com médias móveis.
+- **Planejamento e Simuladores (`US69–US72`):** Metas de economia por saldo acumulado ou aportes, reserva de emergência com cobertura mensal, juros compostos e cálculo atuarial de aposentadoria.
+- **Portabilidade, Partilha e Multi-Moeda (`US73–US78`):** Exportação CSV, importação CSV com mapeamento de colunas, importação bancária OFX/QIF, orçamento compartilhado offline-first com atribuição por membro, modo observador somente leitura e conversão automática de moedas (`ExchangeRate-API` + cache local).
 
 ---
 
@@ -52,12 +56,14 @@ Ele funciona **100% offline**, armazenando todos os registros contábeis exclusi
 
 | Camada | Tecnologia | Descrição |
 |---|---|---|
-| **Framework** | [React Native 0.86](https://reactnative.dev/) | Desenvolvimento nativo multiplataforma |
+| **Framework** | [React Native 0.86](https://reactnative.dev/) | Desenvolvimento nativo exclusivo para plataforma Android (6.0+ / API 23+) |
 | **Plataforma** | [Expo 57](https://expo.dev/) | Ferramental moderno com suporte a módulos nativos |
 | **Linguagem** | [TypeScript 6.0](https://www.typescriptlang.org/) | Modo estrito (`strict: true`), tipagem estrita sem uso de `any` |
 | **Roteamento** | [Expo Router](https://docs.expo.dev/router/introduction/) | Navegação baseada em sistema de arquivos |
-| **Banco de Dados** | SQLite Local (`react-native-sqlite-storage`) | Persistência relacional nativa com transações ACID |
+| **Banco de Dados** | SQLite Local (`react-native-sqlite-storage`) | Persistência relacional nativa com transações ACID (Schema v8) |
 | **Segurança** | `expo-crypto` e `react-native-encrypted-storage` | Derivação de chaves PBKDF2/SHA-256, HMAC e keychain |
+| **Gráficos e Imagem** | `react-native-svg` e `react-native-view-shot` | Gráficos vetoriais e captura/compartilhamento do relatório anual em PNG |
+| **Arquivos e Exportação** | `expo-file-system`, `expo-document-picker` e `expo-sharing` | Leitura e gravação de CSV, OFX, QIF e pacotes compartilhados offline |
 | **Ícones** | [Feather Icons](https://feathericons.com/) | Conjunto vetorial via `@expo/vector-icons` |
 
 ---
@@ -149,7 +155,7 @@ No terminal do Metro, pressione:
 |---|---|:---:|:---:|
 | **Sprint 1** | **Fundação:** Autenticação biométrica, contas, transações, categorias e extrato | US01 a US26 | Concluída |
 | **Sprint 2** | **Inteligência:** Recorrência, parcelamento, faturas, tetos, backup e modo sensorial | US27 a US52 | Concluída |
-| **Sprint 3** | **Análise Avançada:** Gráficos, relatórios anuais, projeções de saldo e multi-moeda | US53 a US78 | Planejada |
+| **Sprint 3** | **Análise Avançada:** Gráficos, relatórios anuais, projeções de saldo, planejamento, CSV/OFX/QIF, partilha offline-first e multi-moeda | US53 a US78 | Concluída |
 
 <details>
 <summary><b>Ver detalhamento da Sprint 1 (US01 a US26)</b></summary>
@@ -257,13 +263,14 @@ No terminal do Metro, pressione:
 
 ## Requisitos Não Funcionais
 
-- **Compatibilidade Android:** Desenvolvido com foco em Android (API 23+ / Android 6.0 Marshmallow ou superior).
-- **Criptografia Local e Isolamento:** Todos os dados persistidos em SQLite com hash SHA-256 e salting; comunicação externa restrita a HTTPS.
-- **Identidade Visual:** Design system neutro fintech em tons escuros (`#0F172A`, `#1E293B`, `#2563EB`).
-- **Desempenho:** Carregamento inicial inferior a 1,5s; filtragem e listagem abaixo de 300ms com milhares de registros.
-- **Eficiência Energética:** Gerenciamento via `AppState` para suspender processos em segundo plano e preservar bateria.
-- **Clean Architecture:** Desacoplamento estrito entre apresentação, casos de uso, repositórios e banco de dados.
-- **Logs Não Sensíveis:** Registro restrito a erros de sistema, sem inclusão de dados financeiros pessoais e retenção máxima de 15 dias.
+- **Compatibilidade Android Exclusiva:** Desenvolvido exclusivamente para a plataforma Android (API 23+ / Android 6.0 Marshmallow ou superior) em React Native.
+- **Criptografia Local, Privacidade e LGPD:** Todos os dados financeiros são criptografados/armazenados localmente via SQLite, `react-native-encrypted-storage`, SHA-256 e HMAC sem compartilhamento com terceiros (em conformidade com a LGPD); consultas opcionais externas usam estritamente HTTPS.
+- **Identidade Visual:** Design system neutro fintech em tons de azul e cinza escuros (`#0F172A`, `#1E293B`, `#2563EB`), fontes claras e legíveis, com botões de ação grandes e bem espaçados.
+- **Desempenho e Escala (10.000 Transações):** Carregamento inicial inferior a 1,5s; listagem e filtragem abaixo de 300ms testadas com até 10.000 transações utilizando paginação, virtualização (`FlatList`) e índices SQLite.
+- **Eficiência Energética:** Gerenciamento via `AppState` para suspender operações em segundo plano e preservar bateria.
+- **Clean Architecture:** Desacoplamento estrito entre apresentação, casos de uso, repositórios, serviços e banco de dados.
+- **Logs Não Sensíveis e Auditoria:** Registro restrito a erros críticos e tentativas de acesso não autorizado (incluindo login inválido e bloqueios do modo observador), sem captura de dados sensíveis e retenção máxima de 15 dias.
+- **Resiliência de Rede e Offline-First:** Testado sob condições online e offline (inclusive em partilha local via pacotes assinados, conversão cambial e comparação nacional com fallback), garantindo operação contínua dos recursos principais sem internet.
 
 ---
 

@@ -25,6 +25,8 @@ import { LogoutModal } from '../components/LogoutModal';
 import { LogService } from '../services/LogService';
 import { MoneyText, formatMoneyValue } from '../components/MoneyText';
 import { usePrivacyMode, PrivacyManager } from '../context/PrivacyContext';
+import { useObserverMode, ObserverModeManager } from '../services/ObserverModeService';
+import { dialog } from '../components/dialogs';
 import { BackupService } from '../services/BackupService';
 import { toIsoDate, fromIsoDate, formatDateDayMonth } from '../utils/date';
 
@@ -88,6 +90,7 @@ const mapCategoryIcon = (iconName: string): keyof typeof Feather.glyphMap => {
 
 export function HomeScreen() {
   const { isPrivacyEnabled, togglePrivacyMode } = usePrivacyMode();
+  const observerSession = useObserverMode();
   const formatCurrency = (value: number): string => formatMoneyValue(value, isPrivacyEnabled);
 
   const [user, setUser] = useState<UserProfile>({
@@ -499,6 +502,52 @@ export function HomeScreen() {
         </TouchableOpacity>
       </View>
 
+      {observerSession.isObserverMode && (
+        <TouchableOpacity
+          style={styles.observerBanner}
+          activeOpacity={0.8}
+          onPress={() => router.push('/shared-budget' as unknown as Parameters<typeof router.push>[0])}>
+          <Feather name="eye" size={15} color="#FBBF24" />
+          <Text style={styles.observerBannerText}>
+            Modo Observador ativo (Somente Leitura) — Toque para gerenciar
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      <View style={styles.quickShortcutsRow}>
+        <TouchableOpacity
+          style={styles.quickShortcutBtn}
+          activeOpacity={0.75}
+          onPress={() => router.push('/reports' as unknown as Parameters<typeof router.push>[0])}>
+          <Feather name="pie-chart" size={15} color="#60A5FA" />
+          <Text style={styles.quickShortcutText}>Relatórios</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.quickShortcutBtn}
+          activeOpacity={0.75}
+          onPress={() => router.push('/planning' as unknown as Parameters<typeof router.push>[0])}>
+          <Feather name="trending-up" size={15} color="#10B981" />
+          <Text style={styles.quickShortcutText}>Planejar</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.quickShortcutBtn}
+          activeOpacity={0.75}
+          onPress={() => router.push('/import-export' as unknown as Parameters<typeof router.push>[0])}>
+          <Feather name="upload" size={15} color="#A78BFA" />
+          <Text style={styles.quickShortcutText}>CSV/OFX</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.quickShortcutBtn}
+          activeOpacity={0.75}
+          onPress={() => router.push('/shared-budget' as unknown as Parameters<typeof router.push>[0])}>
+          <Feather name="users" size={15} color="#38BDF8" />
+          <Text style={styles.quickShortcutText}>Partilha</Text>
+        </TouchableOpacity>
+      </View>
+
       <View style={styles.sectionTitleRow}>
         <Text style={styles.sectionTitle}>Transações recentes</Text>
         <TouchableOpacity
@@ -570,7 +619,19 @@ export function HomeScreen() {
           <TouchableOpacity
             style={styles.fabWrapper}
             activeOpacity={0.85}
-            onPress={() => router.push('/transaction-form' as unknown as Parameters<typeof router.push>[0])}>
+            onPress={async () => {
+              try {
+                await ObserverModeManager.assertCanMutate('registrar nova transação');
+                router.push('/transaction-form' as unknown as Parameters<typeof router.push>[0]);
+              } catch (err: unknown) {
+                const msg = err instanceof Error ? err.message : 'Acesso somente leitura.';
+                await dialog.alerta({
+                  titulo: 'Modo Observador Ativo',
+                  mensagem: msg,
+                  tipo: 'atencao',
+                });
+              }
+            }}>
             <LinearGradient
               colors={['#60A5FA', '#1D4ED8']}
               start={{ x: 0, y: 0 }}
@@ -932,7 +993,25 @@ const styles = StyleSheet.create({
   quickShortcutsRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 20,
+    marginBottom: 14,
+  },
+  observerBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.4)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  observerBannerText: {
+    color: '#FDE68A',
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
   },
   quickShortcutBtn: {
     flex: 1,

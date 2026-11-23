@@ -24,6 +24,7 @@ import { usePrivacyMode } from '../context/PrivacyContext';
 import { formatDate, parseBrDate, formatDateInputMask } from '../utils/date';
 import { FinanceInput } from '../components/finance-login';
 import { dialog } from '../components/dialogs';
+import { AuthService } from '../services/AuthService';
 
 const formatCurrency = (value: number): string => formatMoneyValue(value);
 
@@ -55,6 +56,7 @@ export function EventsScreen() {
   const loadEvents = useCallback(async () => {
     try {
       setIsLoading(true);
+      await new AuthService().getCurrentUser();
       const useCase = new EventBudgetUseCase();
       const list = await useCase.listEventsWithProgress();
       setEvents(list);

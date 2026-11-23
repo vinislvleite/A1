@@ -179,6 +179,100 @@ describe('Sprint 2: Transações, Cartão de Crédito e Extrato Bancário', () =
       expect(pastTxs.some((t) => t.id === template.id)).toBe(true);
       expect(pastTxs.some((t) => t.recurrence_parent_id === template.id)).toBe(true);
     });
+
+    it('excluir ocorrencia recorrente avulsa impede que ela seja regenerada pelo usecase', async () => {
+      const account = await accountRepo.create({
+        name: 'Conta Recorrente Delete Avulsa',
+        type: 'corrente',
+        initial_balance: 3000,
+        color: '#10B981',
+        icon: 'dollar-sign',
+      });
+
+      const template = await transactionRepo.create({
+        account_id: account.id,
+        category_id: defaultCategory.id,
+        value: 4800.0,
+        type: 'receita',
+        description: 'Salário Mensal',
+        date: isoDate(2026, 10, 5),
+        is_recurring: true,
+        recurrence_day: 5,
+      });
+
+      const useCase = new GenerateRecurringTransactionsUseCase(transactionRepo);
+      const novResult = await useCase.execute(isoDate(2026, 11, 9));
+      const forThisTemplate = novResult.generatedTransactions.filter(
+        (t) => t.recurrence_parent_id === template.id
+      );
+      expect(forThisTemplate).toHaveLength(1);
+
+      const novTx = forThisTemplate[0];
+      expect(novTx.recurrence_parent_id).toBe(template.id);
+      expect(novTx.date.substring(0, 7)).toBe('2026-11');
+
+      await transactionRepo.delete(novTx.id, 'single');
+
+      const checkDeleted = await transactionRepo.findById(novTx.id);
+      expect(checkDeleted).toBeNull();
+
+      const rerunAfterDelete = await useCase.execute(isoDate(2026, 11, 9));
+      const rerunForThis = rerunAfterDelete.generatedTransactions.filter(
+        (t) => t.recurrence_parent_id === template.id
+      );
+      expect(rerunForThis).toHaveLength(0);
+
+      const allNow = await transactionRepo.findAll({ accountId: account.id });
+      expect(allNow.some((t) => t.id === novTx.id)).toBe(false);
+      expect(allNow.some((t) => t.recurrence_parent_id === template.id && t.date.substring(0, 7) === '2026-11')).toBe(false);
+    });
+
+    it('excluir ocorrencia com scope future cessa recorrencia e remove ocorrencias futuras', async () => {
+      const account = await accountRepo.create({
+        name: 'Conta Recorrente Delete Futura',
+        type: 'corrente',
+        initial_balance: 3000,
+        color: '#10B981',
+        icon: 'dollar-sign',
+      });
+
+      const template = await transactionRepo.create({
+        account_id: account.id,
+        category_id: defaultCategory.id,
+        value: 1400.0,
+        type: 'despesa',
+        description: 'Aluguel do Mês',
+        date: isoDate(2026, 8, 5),
+        is_recurring: true,
+        recurrence_day: 5,
+      });
+
+      const useCase = new GenerateRecurringTransactionsUseCase(transactionRepo);
+      const genResult = await useCase.execute(isoDate(2026, 11, 9));
+      const forThisTemplate = genResult.generatedTransactions.filter(
+        (t) => t.recurrence_parent_id === template.id
+      );
+      expect(forThisTemplate).toHaveLength(3);
+
+      const sepTx = forThisTemplate.find((t) => t.date.substring(0, 7) === '2026-09');
+      expect(sepTx).toBeDefined();
+
+      await transactionRepo.delete(sepTx!.id, 'future');
+
+      const templateUpdated = await transactionRepo.findById(template.id);
+      expect(templateUpdated?.is_recurring).toBe(false);
+
+      const allAfterFutureDelete = await transactionRepo.findAll({ accountId: account.id });
+      expect(allAfterFutureDelete.some((t) => t.date.substring(0, 7) === '2026-09')).toBe(false);
+      expect(allAfterFutureDelete.some((t) => t.date.substring(0, 7) === '2026-10')).toBe(false);
+      expect(allAfterFutureDelete.some((t) => t.date.substring(0, 7) === '2026-11')).toBe(false);
+
+      const decResult = await useCase.execute(isoDate(2026, 12, 10));
+      const decForThis = decResult.generatedTransactions.filter(
+        (t) => t.recurrence_parent_id === template.id
+      );
+      expect(decForThis).toHaveLength(0);
+    });
   });
 
 

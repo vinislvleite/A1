@@ -53,6 +53,13 @@ const PILLARS: PolicyPillar[] = [
       'Você é o único proprietário dos seus dados. A qualquer momento, você pode excluir transações antigas, apagar contas ou zerar o histórico na ferramenta de Limpeza de Dados.',
     badge: 'Autonomia do Usuário',
   },
+  {
+    icon: 'globe',
+    title: 'Conformidade LGPD e Conexões Opcionais HTTPS',
+    description:
+      'Em alinhamento à LGPD, suas informações financeiras permanecem privadas e locais. Quando você opta por consultar taxas de câmbio (ExchangeRate-API) ou estatísticas médias nacionais (IBGE), apenas códigos públicos são consultados via HTTPS, com cache local para uso offline.',
+    badge: 'LGPD & HTTPS',
+  },
 ];
 
 export function PrivacyPolicyScreen() {

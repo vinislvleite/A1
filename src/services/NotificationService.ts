@@ -1,6 +1,7 @@
 import { dialog } from '../components/dialogs/DialogManager';
 import { DatabaseManager } from '../data/database/SQLiteDatabase';
 import { formatDate, formatCurrencyBRL } from '../utils/date';
+import { Vibration } from 'react-native';
 
 export interface NotificationPayload {
   id: string;
@@ -110,6 +111,12 @@ export class NotificationService implements INotificationService {
       silent,
       deliveredAt: new Date().toISOString(),
     });
+
+    if (!silent) {
+      try {
+        Vibration.vibrate(400);
+      } catch {}
+    }
 
     dialog.alerta({
       titulo: payload.title,

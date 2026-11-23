@@ -28,6 +28,10 @@ import { AccountRepository } from '../data/repositories/AccountRepository';
 import { BudgetRepository } from '../data/repositories/BudgetRepository';
 import { NotificationService } from '../services/NotificationService';
 import { suggestCategoryFromData } from '../services/CategorySuggestionService';
+import { ExchangeRateService, SUPPORTED_CURRENCIES } from '../services/ExchangeRateService';
+import { SharedBudgetService } from '../services/SharedBudgetService';
+import { ObserverModeManager } from '../services/ObserverModeService';
+import { SharedBudgetMember, SupportedCurrencyCode } from '../domain/entities/Sprint3';
 import {
   CreateInstallmentsUseCase,
   calculateInstallmentSplits,
@@ -147,6 +151,13 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
   const [tagInput, setTagInput] = useState('');
   const [isPending, setIsPending] = useState(false);
 
+  const [primaryCurrency, setPrimaryCurrency] = useState<SupportedCurrencyCode>('BRL');
+  const [transactionCurrency, setTransactionCurrency] = useState<SupportedCurrencyCode>('BRL');
+  const [exchangeRate, setExchangeRate] = useState<number>(1.0);
+  const [ratePreviewLabel, setRatePreviewLabel] = useState<string | null>(null);
+  const [sharedMembers, setSharedMembers] = useState<SharedBudgetMember[]>([]);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | undefined>(undefined);
+
   const [manualCategorySelected, setManualCategorySelected] = useState(false);
   const [suggestedCategory, setSuggestedCategory] = useState<Category | null>(null);
   const [limitWarningData, setLimitWarningData] = useState<{ parsedValue: number; maxLimit: number } | null>(null);
@@ -166,23 +177,46 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
   const budgetRepo = new BudgetRepository();
   const notificationService = new NotificationService();
   const createInstallmentsUseCase = new CreateInstallmentsUseCase(transactionRepo);
+  const exchangeRateService = new ExchangeRateService();
+  const sharedBudgetService = new SharedBudgetService();
 
   useEffect(() => {
     const loadInitialData = async () => {
       try {
         setIsFetchingData(true);
-        const [loadedCategories, loadedAccounts, recentPage, loadedTags, loadedEvents] = await Promise.all([
+        const [
+          loadedCategories,
+          loadedAccounts,
+          recentPage,
+          loadedTags,
+          loadedEvents,
+          loadedPrimaryCurrency,
+          loadedMembers,
+          activeMember,
+        ] = await Promise.all([
           categoryRepo.findAll(),
           accountRepo.findAll(),
           transactionRepo.findPaginated(1, 150),
           transactionRepo.getAllTags(),
           budgetRepo.findAllEvents(),
+          exchangeRateService.getPrimaryCurrency(),
+          sharedBudgetService.listMembers(),
+          sharedBudgetService.getActiveMember(),
         ]);
         setCategories(loadedCategories);
         setAccounts(loadedAccounts);
         setRecentTransactions(recentPage.data);
         setAvailableTags(loadedTags);
         setEvents(loadedEvents);
+        setPrimaryCurrency(loadedPrimaryCurrency);
+        setTransactionCurrency(loadedPrimaryCurrency);
+        const editableMembers = loadedMembers.filter(
+          (m) => m.role !== 'observer' && m.status === 'ativo'
+        );
+        setSharedMembers(editableMembers);
+        if (activeMember) {
+          setSelectedMemberId(activeMember.id);
+        }
 
         if (loadedCategories.length > 0 && !categoryId) {
           setCategoryId(loadedCategories[0].id);
@@ -229,6 +263,21 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
             setSelectedEventId(existing.event_id);
             setTags(existing.tags ?? []);
             setIsPending(existing.status === 'pendente');
+            if (existing.currency_code) {
+              setTransactionCurrency(existing.currency_code as SupportedCurrencyCode);
+            }
+            if (existing.original_value && existing.currency_code && existing.currency_code !== loadedPrimaryCurrency) {
+              setValue(
+                existing.original_value.toLocaleString('pt-BR', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              );
+            }
+            if (existing.exchange_rate) {
+              setExchangeRate(existing.exchange_rate);
+            }
+            setSelectedMemberId(existing.member_id);
           }
         }
       } catch (error: unknown) {
@@ -258,6 +307,50 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
 
     return () => clearTimeout(timer);
   }, [description, categories, recentTransactions, manualCategorySelected, id]);
+
+  useEffect(() => {
+    if (transactionCurrency === primaryCurrency) {
+      setExchangeRate(1.0);
+      setRatePreviewLabel(null);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const parsedAmount = parseCurrencyValue(value);
+        const conv = await new ExchangeRateService().convertAmount(
+          parsedAmount > 0 ? parsedAmount : 1,
+          transactionCurrency,
+          primaryCurrency
+        );
+        if (cancelled) return;
+        setExchangeRate(conv.rate);
+        const sourceTag =
+          conv.source === 'ExchangeRate-API'
+            ? 'ExchangeRate-API'
+            : conv.source === 'cache'
+            ? 'Cache Local'
+            : 'Fallback Offline';
+        if (parsedAmount > 0) {
+          setRatePreviewLabel(
+            `Convertido: ${formatCurrencyBRL(conv.convertedValue)} (1 ${transactionCurrency} = ${conv.rate.toFixed(4)} ${primaryCurrency} • ${sourceTag})`
+          );
+        } else {
+          setRatePreviewLabel(
+            `Taxa: 1 ${transactionCurrency} = ${conv.rate.toFixed(4)} ${primaryCurrency} (${sourceTag})`
+          );
+        }
+      } catch {
+        if (!cancelled) setRatePreviewLabel(null);
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [transactionCurrency, primaryCurrency, value]);
 
   const loadAccountsList = useCallback(async () => {
     try {
@@ -427,9 +520,36 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
   };
 
   const executeSave = async (bypassLimitWarning: boolean = false) => {
+    try {
+      await ObserverModeManager.assertCanMutate(id ? 'editar transação' : 'criar transação');
+    } catch (obsErr: unknown) {
+      const msg = obsErr instanceof Error ? obsErr.message : 'Modo observador ativo.';
+      await dialog.alerta({ titulo: 'Modo Observador Ativo', mensagem: msg, tipo: 'atencao' });
+      return;
+    }
+
     if (!validate()) return;
 
-    const parsedValue = parseCurrencyValue(value);
+    const rawEnteredValue = parseCurrencyValue(value);
+    let convertedValue = rawEnteredValue;
+    let appliedRate = 1.0;
+
+    if (transactionCurrency !== primaryCurrency) {
+      try {
+        const conv = await exchangeRateService.convertAmount(
+          rawEnteredValue,
+          transactionCurrency,
+          primaryCurrency
+        );
+        convertedValue = conv.convertedValue;
+        appliedRate = conv.rate;
+      } catch {
+        convertedValue = Number((rawEnteredValue * exchangeRate).toFixed(2));
+        appliedRate = exchangeRate;
+      }
+    }
+
+    const parsedValue = convertedValue;
 
     if (type === 'despesa' && !bypassLimitWarning) {
       try {
@@ -492,6 +612,10 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
           income_source: type === 'receita' && isExtraIncome ? incomeSource.trim() || undefined : undefined,
           color_label: colorLabel,
           event_id: type === 'despesa' ? selectedEventId : undefined,
+          currency_code: transactionCurrency,
+          original_value: rawEnteredValue,
+          exchange_rate: appliedRate,
+          member_id: selectedMemberId,
           tags: finalTags,
           notes: notes.trim() || undefined,
           attachment_uri: attachmentUri || undefined,
@@ -541,6 +665,10 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
           income_source: type === 'receita' && isExtraIncome ? incomeSource.trim() || undefined : undefined,
           color_label: colorLabel,
           event_id: type === 'despesa' ? selectedEventId : undefined,
+          currency_code: transactionCurrency,
+          original_value: rawEnteredValue,
+          exchange_rate: appliedRate,
+          member_id: selectedMemberId,
           tags: finalTags,
           notes: notes.trim() || undefined,
           attachment_uri: attachmentUri || undefined,
@@ -860,7 +988,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
                     styles.currencyPrefix,
                     { color: type === 'despesa' ? '#F87171' : '#10B981' },
                   ]}>
-                  R$
+                  {exchangeRateService.getCurrencyMetadata(transactionCurrency).symbol}
                 </Text>
                 <TextInput
                   ref={amountInputRef}
@@ -878,6 +1006,81 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
                 />
               </TouchableOpacity>
               {errors.value ? <Text style={styles.fieldErrorText}>{errors.value}</Text> : null}
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, marginTop: 8 }}>
+                {SUPPORTED_CURRENCIES.map((cur) => (
+                  <TouchableOpacity
+                    key={cur.code}
+                    style={[
+                      styles.installmentModeBtn,
+                      { paddingHorizontal: 10, paddingVertical: 6 },
+                      transactionCurrency === cur.code && styles.installmentModeBtnActive,
+                    ]}
+                    onPress={() => setTransactionCurrency(cur.code)}>
+                    <Text
+                      style={[
+                        styles.installmentModeText,
+                        transactionCurrency === cur.code && styles.installmentModeTextActive,
+                      ]}>
+                      {cur.code}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              {ratePreviewLabel ? (
+                <View style={[styles.installmentPreviewCard, { marginTop: 8 }]}>
+                  <Feather name="globe" size={14} color="#60A5FA" />
+                  <Text style={styles.installmentPreviewText}>{ratePreviewLabel}</Text>
+                </View>
+              ) : null}
+
+              {sharedMembers.length > 0 ? (
+                <View style={{ marginTop: 10, gap: 6 }}>
+                  <Text style={styles.fieldLabel}>Atribuir a Membro (Orçamento Compartilhado)</Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8 }}>
+                    <TouchableOpacity
+                      style={[
+                        styles.installmentModeBtn,
+                        { paddingHorizontal: 10, paddingVertical: 6 },
+                        !selectedMemberId && styles.installmentModeBtnActive,
+                      ]}
+                      onPress={() => setSelectedMemberId(undefined)}>
+                      <Text
+                        style={[
+                          styles.installmentModeText,
+                          !selectedMemberId && styles.installmentModeTextActive,
+                        ]}>
+                        Individual
+                      </Text>
+                    </TouchableOpacity>
+                    {sharedMembers.map((mem) => (
+                      <TouchableOpacity
+                        key={mem.id}
+                        style={[
+                          styles.installmentModeBtn,
+                          { paddingHorizontal: 10, paddingVertical: 6 },
+                          selectedMemberId === mem.id && styles.installmentModeBtnActive,
+                        ]}
+                        onPress={() => setSelectedMemberId(mem.id)}>
+                        <Text
+                          style={[
+                            styles.installmentModeText,
+                            selectedMemberId === mem.id && styles.installmentModeTextActive,
+                          ]}>
+                          {mem.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.fieldGroup}>

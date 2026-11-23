@@ -19,13 +19,20 @@ import { AccountRepository } from '../data/repositories/AccountRepository';
 import { BudgetRepository } from '../data/repositories/BudgetRepository';
 import { User } from '../domain/entities/User';
 import { LogoutModal } from '../components/LogoutModal';
+import { EncryptionStorage } from '../services/EncryptionStorage';
+import { ExchangeRateService, SUPPORTED_CURRENCIES } from '../services/ExchangeRateService';
+import { SupportedCurrencyCode } from '../domain/entities/Sprint3';
+import { useObserverMode } from '../services/ObserverModeService';
+import { dialog } from '../components/dialogs';
 
 export function AccountScreen() {
   const [user, setUser] = useState<User | null>(null);
   const [accountsCount, setAccountsCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [biometricEnabled, setBiometricEnabled] = useState(true);
+  const [primaryCurrency, setPrimaryCurrency] = useState<SupportedCurrencyCode>('BRL');
   const [isLoading, setIsLoading] = useState(true);
+  const observerSession = useObserverMode();
 
   const authService = new AuthService();
   const notificationService = new NotificationService();
@@ -42,12 +49,15 @@ export function AccountScreen() {
         return;
       }
 
-      const [fullUser, accounts, isSoundOn, bioSetting] = await Promise.all([
+      const [fullUser, accounts, isSoundOn, bioStorage, bioDb] = await Promise.all([
         userRepository.findById(session.userId),
         accountRepository.findAll(),
         notificationService.isSoundEnabled(),
+        EncryptionStorage.getItem<string>('biometric_enabled'),
         budgetRepository.getSetting('biometric_enabled'),
       ]);
+
+      const effectiveBio = bioStorage ?? bioDb;
 
       if (fullUser) {
         setUser(fullUser);
@@ -64,7 +74,9 @@ export function AccountScreen() {
 
       setAccountsCount(accounts.length);
       setSoundEnabled(isSoundOn);
-      setBiometricEnabled(bioSetting !== 'false');
+      setBiometricEnabled(effectiveBio !== 'false');
+      const cur = await new ExchangeRateService().getPrimaryCurrency();
+      setPrimaryCurrency(cur);
     } catch {
     } finally {
       setIsLoading(false);
@@ -84,7 +96,31 @@ export function AccountScreen() {
 
   const handleToggleBiometric = async (value: boolean) => {
     setBiometricEnabled(value);
-    await budgetRepository.setSetting('biometric_enabled', value ? 'true' : 'false');
+    await EncryptionStorage.setItem('biometric_enabled', value ? 'true' : 'false');
+    try {
+      await budgetRepository.setSetting('biometric_enabled', value ? 'true' : 'false');
+    } catch {}
+  };
+
+  const handleSelectPrimaryCurrency = async () => {
+    const picked = await dialog.bottomSheet<SupportedCurrencyCode>({
+      titulo: 'Moeda Principal (US78)',
+      descricao: 'Transações em outras moedas serão convertidas automaticamente para esta moeda.',
+      opcoes: SUPPORTED_CURRENCIES.map((c) => ({
+        id: c.code,
+        label: `${c.code} (${c.symbol}) — ${c.name}`,
+      })),
+      valorSelecionado: primaryCurrency,
+    });
+    if (!picked) return;
+    try {
+      const updated = await new ExchangeRateService().setPrimaryCurrency(picked);
+      setPrimaryCurrency(updated);
+      dialog.toast({ mensagem: `Moeda principal alterada para ${updated}.`, tipo: 'sucesso' });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha ao definir moeda.';
+      await dialog.alerta({ titulo: 'Erro', mensagem: msg, tipo: 'erro' });
+    }
   };
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -317,6 +353,114 @@ export function AccountScreen() {
                 <View style={styles.infoContent}>
                   <Text style={styles.infoValue}>Redefinir Senha de Acesso</Text>
                   <Text style={styles.infoLabel}>Alterar senha local com criptografia SHA-256</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.sectionGroup}>
+            <Text style={styles.sectionTitle}>RELATÓRIOS, METAS, MOEDA E PARTILHA</Text>
+            <View style={styles.infoCard}>
+              <TouchableOpacity
+                style={styles.infoRow}
+                activeOpacity={0.7}
+                onPress={() => router.push('/reports' as unknown as Parameters<typeof router.push>[0])}>
+                <View style={styles.infoIconWrapper}>
+                  <Feather name="pie-chart" size={18} color="#60A5FA" />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoValue}>Relatórios, Gráficos e Previsões</Text>
+                  <Text style={styles.infoLabel}>Mensal, Anual, IBGE, Cascata, Dispersão e 30 dias</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color="#64748B" />
+              </TouchableOpacity>
+
+              <View style={styles.cardDivider} />
+
+              <TouchableOpacity
+                style={styles.infoRow}
+                activeOpacity={0.7}
+                onPress={() =>
+                  router.push({
+                    pathname: '/reports',
+                    params: { quick: '1' },
+                  } as unknown as Parameters<typeof router.push>[0])
+                }>
+                <View style={styles.infoIconWrapper}>
+                  <Feather name="zap" size={18} color="#FBBF24" />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoValue}>Visão Rápida do Mês</Text>
+                  <Text style={styles.infoLabel}>Receitas, despesas, saldo e orçamentos em tela única</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color="#64748B" />
+              </TouchableOpacity>
+
+              <View style={styles.cardDivider} />
+
+              <TouchableOpacity
+                style={styles.infoRow}
+                activeOpacity={0.7}
+                onPress={() => router.push('/planning' as unknown as Parameters<typeof router.push>[0])}>
+                <View style={styles.infoIconWrapper}>
+                  <Feather name="trending-up" size={18} color="#10B981" />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoValue}>Metas, Reserva e Simuladores</Text>
+                  <Text style={styles.infoLabel}>Reserva de emergência, juros compostos e aposentadoria</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color="#64748B" />
+              </TouchableOpacity>
+
+              <View style={styles.cardDivider} />
+
+              <TouchableOpacity
+                style={styles.infoRow}
+                activeOpacity={0.7}
+                onPress={() => router.push('/import-export' as unknown as Parameters<typeof router.push>[0])}>
+                <View style={styles.infoIconWrapper}>
+                  <Feather name="upload" size={18} color="#A78BFA" />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoValue}>Importar / Exportar CSV, OFX e QIF</Text>
+                  <Text style={styles.infoLabel}>Exportação CSV e leitura bancária automática</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color="#64748B" />
+              </TouchableOpacity>
+
+              <View style={styles.cardDivider} />
+
+              <TouchableOpacity
+                style={styles.infoRow}
+                activeOpacity={0.7}
+                onPress={() => router.push('/shared-budget' as unknown as Parameters<typeof router.push>[0])}>
+                <View style={styles.infoIconWrapper}>
+                  <Feather name="users" size={18} color="#38BDF8" />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoValue}>Orçamento Compartilhado e Observador</Text>
+                  <Text style={styles.infoLabel}>
+                    {observerSession.isObserverMode
+                      ? 'Sessão Somente Leitura ativa'
+                      : 'Gerenciar membros e pacotes offline'}
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={16} color="#64748B" />
+              </TouchableOpacity>
+
+              <View style={styles.cardDivider} />
+
+              <TouchableOpacity
+                style={styles.infoRow}
+                activeOpacity={0.7}
+                onPress={handleSelectPrimaryCurrency}>
+                <View style={styles.infoIconWrapper}>
+                  <Feather name="globe" size={18} color="#F59E0B" />
+                </View>
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoValue}>Moeda Principal ({primaryCurrency})</Text>
+                  <Text style={styles.infoLabel}>Conversão automática com taxa cambial do dia</Text>
                 </View>
                 <Feather name="chevron-right" size={16} color="#64748B" />
               </TouchableOpacity>

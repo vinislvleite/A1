@@ -325,6 +325,12 @@ class WebSQLiteStore {
         filtered = currentRows.filter((r) => Number(r.day_of_week) !== Number(row.day_of_week));
       } else if (tableName === 'app_settings') {
         filtered = currentRows.filter((r) => String(r.key) !== String(row.key));
+      } else if (tableName === 'exchange_rates_cache') {
+        filtered = currentRows.filter((r) => String(r.pair) !== String(row.pair));
+      } else if (tableName === 'national_benchmarks_cache') {
+        filtered = currentRows.filter((r) => String(r.category_key) !== String(row.category_key));
+      } else if (tableName === 'goal_configs') {
+        filtered = currentRows.filter((r) => String(r.goal_id) !== String(row.goal_id));
       } else if (tableName === 'category_spending_goals') {
         filtered = currentRows.filter(
           (r) => r.id !== row.id && String(r.category_id) !== String(row.category_id)
@@ -477,6 +483,33 @@ class WebSQLiteStore {
         this.setTable('transaction_tags', txTags);
       }
       return this.createResultSet([], initialLen - remaining.length);
+    }
+    if (/DELETE\s+FROM\s+transactions\s+WHERE\s+\(id\s*=\s*\?\s+OR\s+recurrence_parent_id\s*=\s*\?\)\s+AND\s+substr\(date,\s*1,\s*7\)\s*>=\s*\?/i.test(sql)) {
+      const parentId = String(params[0]);
+      const ym = String(params[2]);
+      const rows = this.getTable('transactions');
+      const initialLen = rows.length;
+      const deletedIds = new Set<string>();
+      const remaining = rows.filter((r) => {
+        const match =
+          (String(r.id) === parentId || String(r.recurrence_parent_id) === parentId) &&
+          String(r.date).substring(0, 7) >= ym;
+        if (match && typeof r.id === 'string') {
+          deletedIds.add(r.id);
+        }
+        return !match;
+      });
+      this.setTable('transactions', remaining);
+      if (deletedIds.size > 0) {
+        const txTags = this.getTable('transaction_tags').filter(
+          (tt) => !deletedIds.has(String(tt.transaction_id))
+        );
+        this.setTable('transaction_tags', txTags);
+      }
+      return this.createResultSet([], initialLen - remaining.length);
+    }
+    if (/DELETE\s+FROM\s+transaction_tags\s+WHERE\s+transaction_id\s+IN/i.test(sql)) {
+      return this.createResultSet([]);
     }
 
     const match = sql.match(/DELETE\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+([a-zA-Z0-9_]+)\s*([<>=!]+)\s*\?)?/i);
@@ -843,9 +876,14 @@ class WebSQLiteStore {
     } else if (tableName === 'daily_limits' && sql.includes('WHERE day_of_week = ?')) {
       const dow = Number(params[0]);
       rows = rows.filter((r) => Number(r.day_of_week) === dow);
-    } else if (tableName === 'app_settings' && sql.includes('WHERE key = ?')) {
-      const k = String(params[0]);
-      rows = rows.filter((r) => String(r.key) === k);
+    } else if (tableName === 'app_settings') {
+      if (sql.includes('WHERE key = ?')) {
+        const k = String(params[0]);
+        rows = rows.filter((r) => String(r.key) === k);
+      } else if (upper.includes('LIKE')) {
+        const pattern = params[0] ? String(params[0]).replace(/%/g, '') : 'recurring_excluded:';
+        rows = rows.filter((r) => String(r.key).includes(pattern));
+      }
     } else if (tableName === 'category_spending_goals' && sql.includes('WHERE category_id = ?')) {
       const catId = String(params[0]);
       rows = rows.filter((r) => String(r.category_id) === catId);

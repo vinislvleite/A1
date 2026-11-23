@@ -100,12 +100,13 @@ export class GenerateRecurringTransactionsUseCase {
     if (duplicateIdsToDelete.length > 0) {
       for (const dupId of duplicateIdsToDelete) {
         try {
-          await this.transactionRepository.delete(dupId);
+          await this.transactionRepository.delete(dupId, 'single', false);
         } catch {}
       }
       allTransactions = allTransactions.filter((tx) => !duplicateIdsToDelete.includes(tx.id));
     }
 
+    const exclusions = await this.transactionRepository.getRecurringExclusions();
     const existingPeriodKeys = new Set<string>();
     for (const tx of allTransactions) {
       const parentId = tx.recurrence_parent_id ?? (tx.is_recurring ? tx.id : undefined);
@@ -128,7 +129,7 @@ export class GenerateRecurringTransactionsUseCase {
 
       for (const slot of slots) {
         const periodKey = `${template.id}:${slot.yearMonth}`;
-        if (existingPeriodKeys.has(periodKey)) {
+        if (existingPeriodKeys.has(periodKey) || exclusions.has(periodKey)) {
           continue;
         }
 

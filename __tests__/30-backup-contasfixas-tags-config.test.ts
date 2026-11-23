@@ -217,7 +217,7 @@ describe('Sprint 2: Privacidade, Backup Criptografado, Contas Fixas, Tags e Noti
         createSafetyBackupFirst: false,
       });
 
-      expect(restoreRes.finalSchemaVersion).toBe(7);
+      expect(restoreRes.finalSchemaVersion).toBe(8);
 
 
       const restoredTx = await transactionRepo.findById(txMarcadora.id);

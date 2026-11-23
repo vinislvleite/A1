@@ -572,6 +572,9 @@ export function BillsScreen() {
                   value={valueInput}
                   onChangeText={(text) => setValueInput(formatCurrencyInput(text))}
                   selectionColor="#60A5FA"
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                 />
               </TouchableOpacity>
 
@@ -623,6 +626,9 @@ export function BillsScreen() {
                   placeholder="3"
                   placeholderTextColor="#64748B"
                   selectionColor="#60A5FA"
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                 />
               </View>
 

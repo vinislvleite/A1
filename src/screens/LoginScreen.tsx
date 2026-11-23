@@ -23,6 +23,7 @@ import {
 } from '@/components/finance-login';
 import { AuthService } from '../services/AuthService';
 import { dialog } from '../components/dialogs';
+import { EncryptionStorage } from '../services/EncryptionStorage';
 
 export interface LoginScreenProps {
   onLoginSuccess?: (data: { identifier: string }) => void;
@@ -53,9 +54,15 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
   const authService = new AuthService();
 
+  const [isBiometricEnabled, setIsBiometricEnabled] = useState(true);
+
   useEffect(() => {
     const initializeAuth = async () => {
       try {
+        const bioSetting = await EncryptionStorage.getItem<string>('biometric_enabled');
+        if (bioSetting === 'false') {
+          setIsBiometricEnabled(false);
+        }
         const currentUser = await authService.getCurrentUser();
         if (currentUser && onLoginSuccess) {
           onLoginSuccess({ identifier: currentUser.email });
@@ -112,6 +119,16 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
   const handleBiometricAuth = async () => {
     try {
+      const bioSetting = await EncryptionStorage.getItem<string>('biometric_enabled');
+      if (bioSetting === 'false' || !isBiometricEnabled) {
+        dialog.alerta({
+          titulo: 'Biometria Desativada',
+          mensagem: 'O acesso por impressão digital foi desativado nas configurações da conta.',
+          tipo: 'atencao',
+        });
+        return;
+      }
+
       const hasHardware = await LocalAuthentication.hasHardwareAsync();
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
@@ -356,18 +373,22 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                     />
                   </View>
 
-                  <View style={styles.divider}>
-                    <View style={[styles.dividerLine, { backgroundColor: '#334155' }]} />
-                    <Text style={[styles.dividerText, { color: subtitleColor }]}>ou</Text>
-                    <View style={[styles.dividerLine, { backgroundColor: '#334155' }]} />
-                  </View>
+                  {isBiometricEnabled ? (
+                    <>
+                      <View style={styles.divider}>
+                        <View style={[styles.dividerLine, { backgroundColor: '#334155' }]} />
+                        <Text style={[styles.dividerText, { color: subtitleColor }]}>ou</Text>
+                        <View style={[styles.dividerLine, { backgroundColor: '#334155' }]} />
+                      </View>
 
-                  <FinanceButton
-                    title="Acessar com Impressão Digital"
-                    variant="outline"
-                    leftIcon={<FingerprintIcon size={22} color="#60A5FA" />}
-                    onPress={handleBiometricAuth}
-                  />
+                      <FinanceButton
+                        title="Acessar com Impressão Digital"
+                        variant="outline"
+                        leftIcon={<FingerprintIcon size={22} color="#60A5FA" />}
+                        onPress={handleBiometricAuth}
+                      />
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <>

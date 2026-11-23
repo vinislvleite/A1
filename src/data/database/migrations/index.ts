@@ -6,6 +6,7 @@ import { migration004Sprint2BlockA } from './migration_004_sprint2_block_a';
 import { migration005Sprint2BlockB } from './migration_005_sprint2_block_b';
 import { migration006Sprint2BlockC } from './migration_006_sprint2_block_c';
 import { migration007Sprint2BlockD } from './migration_007_sprint2_block_d';
+import { migration008Sprint3 } from './migration_008_sprint3';
 
 export { Migration };
 
@@ -17,6 +18,7 @@ export const migrations: Migration[] = [
   migration005Sprint2BlockB,
   migration006Sprint2BlockC,
   migration007Sprint2BlockD,
+  migration008Sprint3,
 ];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {

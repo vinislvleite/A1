@@ -22,6 +22,8 @@ export interface DeleteTransactionData {
   installment_group_id?: string;
   installment_number?: number;
   installment_total?: number;
+  is_recurring?: boolean;
+  recurrence_parent_id?: string;
 }
 
 export interface DeleteTransactionModalProps {
@@ -57,6 +59,9 @@ export const DeleteTransactionModal: React.FC<DeleteTransactionModalProps> = ({
     : '';
   const hasInstallmentGroup = Boolean(
     transaction?.installment_group_id && transaction?.installment_number
+  );
+  const isRecurring = Boolean(
+    transaction?.is_recurring || transaction?.recurrence_parent_id
   );
 
   return (
@@ -146,6 +151,47 @@ export const DeleteTransactionModal: React.FC<DeleteTransactionModalProps> = ({
                     ]}
                   >
                     Apenas esta parcela
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.scopeOptionBtn,
+                    scope === 'future' ? styles.scopeOptionBtnActive : null,
+                  ]}
+                  onPress={() => setScope('future')}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      styles.scopeOptionText,
+                      scope === 'future' ? styles.scopeOptionTextActive : null,
+                    ]}
+                  >
+                    Esta e as futuras
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : isRecurring ? (
+            <View style={styles.scopeBox}>
+              <Text style={styles.scopeLabel}>Opções de exclusão da recorrência:</Text>
+              <View style={styles.scopeButtonsRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.scopeOptionBtn,
+                    scope === 'single' ? styles.scopeOptionBtnActive : null,
+                  ]}
+                  onPress={() => setScope('single')}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      styles.scopeOptionText,
+                      scope === 'single' ? styles.scopeOptionTextActive : null,
+                    ]}
+                  >
+                    Apenas esta ocorrência
                   </Text>
                 </TouchableOpacity>
 

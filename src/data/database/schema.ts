@@ -55,6 +55,10 @@ CREATE TABLE IF NOT EXISTS transactions (
   income_source TEXT,
   color_label TEXT,
   event_id TEXT,
+  currency_code TEXT NOT NULL DEFAULT 'BRL',
+  original_value REAL,
+  exchange_rate REAL NOT NULL DEFAULT 1.0,
+  member_id TEXT,
   tags TEXT NOT NULL DEFAULT '[]',
   notes TEXT,
   attachment_uri TEXT,
@@ -197,6 +201,66 @@ export const CREATE_MIGRATIONS_TABLE = `
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version INTEGER PRIMARY KEY,
   applied_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_EXCHANGE_RATES_CACHE_TABLE = `
+CREATE TABLE IF NOT EXISTS exchange_rates_cache (
+  pair TEXT PRIMARY KEY,
+  base_currency TEXT NOT NULL,
+  target_currency TEXT NOT NULL,
+  rate REAL NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_NATIONAL_BENCHMARKS_CACHE_TABLE = `
+CREATE TABLE IF NOT EXISTS national_benchmarks_cache (
+  category_key TEXT PRIMARY KEY,
+  category_label TEXT NOT NULL,
+  monthly_avg_brl REAL NOT NULL,
+  income_share_pct REAL NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_GOAL_CONFIGS_TABLE = `
+CREATE TABLE IF NOT EXISTS goal_configs (
+  goal_id TEXT PRIMARY KEY,
+  goal_type TEXT NOT NULL DEFAULT 'economia' CHECK(goal_type IN ('economia', 'reserva_emergencia')),
+  tracking_mode TEXT NOT NULL DEFAULT 'balance' CHECK(tracking_mode IN ('balance', 'manual')),
+  monthly_expense_basis REAL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE
+);
+`;
+
+export const CREATE_SHARED_BUDGETS_TABLE = `
+CREATE TABLE IF NOT EXISTS shared_budgets (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  owner_user_id TEXT NOT NULL,
+  owner_name TEXT NOT NULL,
+  invite_code TEXT NOT NULL UNIQUE,
+  total_limit REAL NOT NULL DEFAULT 0.0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_SHARED_BUDGET_MEMBERS_TABLE = `
+CREATE TABLE IF NOT EXISTS shared_budget_members (
+  id TEXT PRIMARY KEY,
+  shared_budget_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  identifier TEXT NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('owner', 'editor', 'observer')),
+  access_token TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'ativo' CHECK(status IN ('ativo', 'convidado', 'revogado')),
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (shared_budget_id) REFERENCES shared_budgets(id) ON DELETE CASCADE
 );
 `;
 

@@ -332,26 +332,42 @@ export class BudgetRepository {
     month: number,
     year: number
   ): Promise<ZeroBasedAllocation[]> {
-    const res = await this.dbManager.executeQuery(
-      'SELECT id, month, year, group_type, category_name, category_id, allocated_value, expected_income FROM zero_based_allocations WHERE month = ? AND year = ?;',
-      [month, year]
-    );
+    try {
+      await this.dbManager.executeQuery(
+        `CREATE TABLE IF NOT EXISTS zero_based_allocations (
+          id TEXT PRIMARY KEY,
+          month INTEGER NOT NULL,
+          year INTEGER NOT NULL,
+          group_type TEXT NOT NULL CHECK(group_type IN ('gastos', 'poupanca', 'investimentos')),
+          category_name TEXT NOT NULL,
+          category_id TEXT,
+          allocated_value REAL NOT NULL,
+          expected_income REAL NOT NULL DEFAULT 0.0
+        );`
+      );
+      const res = await this.dbManager.executeQuery(
+        'SELECT id, month, year, group_type, category_name, category_id, allocated_value, expected_income FROM zero_based_allocations WHERE month = ? AND year = ?;',
+        [month, year]
+      );
 
-    const list: ZeroBasedAllocation[] = [];
-    for (let i = 0; i < res.rows.length; i++) {
-      const r = res.rows.item(i) as ZeroBasedAllocation;
-      list.push({
-        id: r.id,
-        month: Number(r.month),
-        year: Number(r.year),
-        group_type: r.group_type,
-        category_name: r.category_name,
-        category_id: r.category_id ?? null,
-        allocated_value: Number(r.allocated_value),
-        expected_income: Number(r.expected_income ?? 0),
-      });
+      const list: ZeroBasedAllocation[] = [];
+      for (let i = 0; i < res.rows.length; i++) {
+        const r = res.rows.item(i) as ZeroBasedAllocation;
+        list.push({
+          id: r.id,
+          month: Number(r.month),
+          year: Number(r.year),
+          group_type: r.group_type,
+          category_name: r.category_name,
+          category_id: r.category_id ?? null,
+          allocated_value: Number(r.allocated_value),
+          expected_income: Number(r.expected_income ?? 0),
+        });
+      }
+      return list;
+    } catch {
+      return [];
     }
-    return list;
   }
 
   public async createEvent(data: {
@@ -377,22 +393,36 @@ export class BudgetRepository {
   }
 
   public async findAllEvents(): Promise<BudgetEvent[]> {
-    const res = await this.dbManager.executeQuery(
-      'SELECT id, name, limit_value, start_date, end_date, created_at FROM events ORDER BY start_date DESC;'
-    );
-    const list: BudgetEvent[] = [];
-    for (let i = 0; i < res.rows.length; i++) {
-      const r = res.rows.item(i) as BudgetEvent;
-      list.push({
-        id: r.id,
-        name: r.name,
-        limit_value: Number(r.limit_value),
-        start_date: r.start_date,
-        end_date: r.end_date,
-        created_at: r.created_at,
-      });
+    try {
+      await this.dbManager.executeQuery(
+        `CREATE TABLE IF NOT EXISTS events (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          limit_value REAL NOT NULL,
+          start_date TEXT NOT NULL,
+          end_date TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );`
+      );
+      const res = await this.dbManager.executeQuery(
+        'SELECT id, name, limit_value, start_date, end_date, created_at FROM events ORDER BY start_date DESC;'
+      );
+      const list: BudgetEvent[] = [];
+      for (let i = 0; i < res.rows.length; i++) {
+        const r = res.rows.item(i) as BudgetEvent;
+        list.push({
+          id: r.id,
+          name: r.name,
+          limit_value: Number(r.limit_value),
+          start_date: r.start_date,
+          end_date: r.end_date,
+          created_at: r.created_at,
+        });
+      }
+      return list;
+    } catch {
+      return [];
     }
-    return list;
   }
 
   public async deleteEvent(id: string): Promise<void> {
@@ -407,18 +437,28 @@ export class BudgetRepository {
   }
 
   public async findAllDailyLimits(): Promise<DailySpendingLimit[]> {
-    const res = await this.dbManager.executeQuery(
-      'SELECT day_of_week, limit_value FROM daily_limits;'
-    );
-    const list: DailySpendingLimit[] = [];
-    for (let i = 0; i < res.rows.length; i++) {
-      const r = res.rows.item(i) as DailySpendingLimit;
-      list.push({
-        day_of_week: Number(r.day_of_week),
-        limit_value: Number(r.limit_value),
-      });
+    try {
+      await this.dbManager.executeQuery(
+        `CREATE TABLE IF NOT EXISTS daily_limits (
+          day_of_week INTEGER PRIMARY KEY,
+          limit_value REAL NOT NULL
+        );`
+      );
+      const res = await this.dbManager.executeQuery(
+        'SELECT day_of_week, limit_value FROM daily_limits;'
+      );
+      const list: DailySpendingLimit[] = [];
+      for (let i = 0; i < res.rows.length; i++) {
+        const r = res.rows.item(i) as DailySpendingLimit;
+        list.push({
+          day_of_week: Number(r.day_of_week),
+          limit_value: Number(r.limit_value),
+        });
+      }
+      return list;
+    } catch {
+      return [];
     }
-    return list;
   }
 
   public async getDailyLimitForDay(dayOfWeek: number): Promise<number | null> {

@@ -4,3 +4,8 @@ export * from './ExchangeRateService';
 export * from './AuthService';
 export * from './EncryptionStorage';
 export * from './CategorySuggestionService';
+export * from './NationalStatsService';
+export * from './ObserverModeService';
+export * from './SharedBudgetService';
+export * from './DeviceFileBridge';
+export * from './DataPortabilityService';

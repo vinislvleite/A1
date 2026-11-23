@@ -10,4 +10,8 @@ export * from './EventBudgetUseCase';
 export * from './CheckSpendingLimitsUseCase';
 export * from './CategorySpendingGoalsUseCase';
 export * from './ManageBillsUseCase';
+export * from './ReportsAnalyticsUseCase';
+export * from './FinancialInsightsUseCase';
+export * from './FinancialForecastUseCase';
+export * from './PlanningUseCase';
 

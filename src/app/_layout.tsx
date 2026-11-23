@@ -62,6 +62,10 @@ export default function RootLayout() {
             <Stack.Screen name="data-cleanup" />
             <Stack.Screen name="privacy-policy" />
             <Stack.Screen name="delete-transaction" />
+            <Stack.Screen name="reports" />
+            <Stack.Screen name="planning" />
+            <Stack.Screen name="import-export" />
+            <Stack.Screen name="shared-budget" />
           </Stack>
         </ThemeProvider>
       </DialogProvider>

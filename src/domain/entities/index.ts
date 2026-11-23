@@ -4,3 +4,4 @@ export * from './Transaction';
 export * from './Budget';
 export * from './Goal';
 export * from './User';
+export * from './Sprint3';

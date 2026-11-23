@@ -24,6 +24,7 @@ import { DeleteTransactionModal } from '../components/DeleteTransactionModal';
 import { formatMoneyValue } from '../components/MoneyText';
 import { dialog } from '../components/dialogs';
 import { usePrivacyMode } from '../context/PrivacyContext';
+import { useObserverMode } from '../services/ObserverModeService';
 import { formatDateTime as formatDateTimeUtil } from '../utils/date';
 
 export interface TransactionDetailScreenProps {
@@ -37,6 +38,7 @@ const formatDateTime = (isoDate: string): string =>
 
 export function TransactionDetailScreen({ id }: TransactionDetailScreenProps) {
   usePrivacyMode();
+  const observerSession = useObserverMode();
   const [transaction, setTransaction] = useState<Transaction | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -461,33 +463,56 @@ export function TransactionDetailScreen({ id }: TransactionDetailScreenProps) {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.btnEdit}
-            onPress={() =>
-              router.push({
-                pathname: '/transaction-form',
-                params: { id: transaction.id },
-              } as unknown as Parameters<typeof router.push>[0])
-            }
-            activeOpacity={0.85}>
-            <Feather name="edit-3" size={18} color="#FFFFFF" style={styles.actionBtnIcon} />
-            <Text style={styles.btnEditText}>Editar Transação</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.btnDelete}
-            onPress={handleDelete}
-            disabled={isDeleting}
-            activeOpacity={0.8}>
-            {isDeleting ? (
-              <ActivityIndicator color="#EF4444" size="small" />
-            ) : (
-              <>
-                <Feather name="trash-2" size={18} color="#EF4444" style={styles.actionBtnIcon} />
-                <Text style={styles.btnDeleteText}>Excluir Transação</Text>
-              </>
+          {transaction.currency_code &&
+            transaction.currency_code !== 'BRL' &&
+            transaction.original_value !== undefined && (
+              <View style={styles.observerBadgeBox}>
+                <Feather name="globe" size={14} color="#60A5FA" />
+                <Text style={styles.observerBadgeText}>
+                  Original: {transaction.original_value.toFixed(2)} {transaction.currency_code} (Taxa:{' '}
+                  {(transaction.exchange_rate ?? 1).toFixed(4)})
+                </Text>
+              </View>
             )}
-          </TouchableOpacity>
+
+          {!observerSession.isObserverMode ? (
+            <>
+              <TouchableOpacity
+                style={styles.btnEdit}
+                onPress={() =>
+                  router.push({
+                    pathname: '/transaction-form',
+                    params: { id: transaction.id },
+                  } as unknown as Parameters<typeof router.push>[0])
+                }
+                activeOpacity={0.85}>
+                <Feather name="edit-3" size={18} color="#FFFFFF" style={styles.actionBtnIcon} />
+                <Text style={styles.btnEditText}>Editar Transação</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.btnDelete}
+                onPress={handleDelete}
+                disabled={isDeleting}
+                activeOpacity={0.8}>
+                {isDeleting ? (
+                  <ActivityIndicator color="#EF4444" size="small" />
+                ) : (
+                  <>
+                    <Feather name="trash-2" size={18} color="#EF4444" style={styles.actionBtnIcon} />
+                    <Text style={styles.btnDeleteText}>Excluir Transação</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </>
+          ) : (
+            <View style={styles.observerBadgeBox}>
+              <Feather name="eye" size={15} color="#FBBF24" />
+              <Text style={styles.observerBadgeText}>
+                Modo Observador ativo: edição e exclusão desabilitadas.
+              </Text>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -542,6 +567,8 @@ export function TransactionDetailScreen({ id }: TransactionDetailScreenProps) {
                 installment_group_id: transaction.installment_group_id,
                 installment_number: transaction.installment_number,
                 installment_total: transaction.installment_total,
+                is_recurring: transaction.is_recurring,
+                recurrence_parent_id: transaction.recurrence_parent_id,
               }
             : null
         }
@@ -554,6 +581,22 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#0F172A',
+  },
+  observerBadgeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  observerBadgeText: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    flex: 1,
   },
   loadingContainer: {
     flex: 1,

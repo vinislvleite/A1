@@ -25,6 +25,7 @@ import { formatMoneyValue } from '../components/MoneyText';
 import { usePrivacyMode } from '../context/PrivacyContext';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MONTH_NAMES } from '../utils/date';
+import { AuthService } from '../services/AuthService';
 
 interface DraftAllocationItem {
   id: string;
@@ -116,6 +117,7 @@ export function ZeroBasedBudgetScreen() {
   const loadMonthData = useCallback(async () => {
     try {
       setIsLoading(true);
+      await new AuthService().getCurrentUser();
       const useCase = new ZeroBasedBudgetUseCase();
       const catRepo = new CategoryRepository();
       const [res, cats] = await Promise.all([

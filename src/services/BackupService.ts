@@ -5,7 +5,7 @@ import { LogService } from './LogService';
 import { generateUUID } from '../utils/uuid';
 
 export const MAX_BACKUPS = 7;
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 export const LAST_AUTO_BACKUP_DATE_KEY = 'backup_last_auto_date';
 export const LAST_BACKUP_TIMESTAMP_KEY = 'backup_last_timestamp';
 export const BACKUP_PASSWORD_STORAGE_KEY = 'orcamento_facil_backup_secret';
@@ -54,6 +54,11 @@ const USER_TABLES_TO_BACKUP = [
   'recurring_bills',
   'bill_payments',
   'goals',
+  'goal_configs',
+  'exchange_rates_cache',
+  'national_benchmarks_cache',
+  'shared_budgets',
+  'shared_budget_members',
 ];
 
 const K256 = [
@@ -721,6 +726,10 @@ export class BackupService {
       await this.applyTablesToDatabase(decrypted.tables, decrypted.schemaVersion);
 
       if (decrypted.schemaVersion < CURRENT_SCHEMA_VERSION) {
+        await this.dbManager.executeQuery(
+          'DELETE FROM schema_migrations WHERE version > ?;',
+          [decrypted.schemaVersion]
+        );
         const targetDb =
           (await this.dbManager.getDatabase()) ?? this.dbManager.createMockDatabaseAdapter();
         await runMigrations(targetDb);

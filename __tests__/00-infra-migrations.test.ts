@@ -16,15 +16,15 @@ describe('Infra e Migrações - Schema Sprint 1 para Sprint 2 (Blocos A, B, C, D
     expect(openedDatabases()).toContain('orcamentofacil_usr_user-sprint2-infra.db');
   });
 
-  it('aplica todas as migrations até a versão 7', async () => {
+  it('aplica todas as migrations até a versão 8', async () => {
     const res = await db.executeQuery('SELECT version FROM schema_migrations ORDER BY version;');
     const versions = Array.from({ length: res.rows.length }, (_, i) =>
       Number((res.rows.item(i) as { version: number }).version)
     );
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 
     const pragma = await db.executeQuery('PRAGMA user_version;');
-    expect(Number((pragma.rows.item(0) as { user_version: number }).user_version)).toBe(7);
+    expect(Number((pragma.rows.item(0) as { user_version: number }).user_version)).toBe(8);
   });
 
   it('cria todas as tabelas novas da Sprint 2', async () => {
@@ -42,6 +42,11 @@ describe('Infra e Migrações - Schema Sprint 1 para Sprint 2 (Blocos A, B, C, D
       'category_spending_goals',
       'recurring_bills',
       'bill_payments',
+      'exchange_rates_cache',
+      'national_benchmarks_cache',
+      'goal_configs',
+      'shared_budgets',
+      'shared_budget_members',
     ]) {
       expect(tables).toContain(t);
     }
@@ -58,6 +63,10 @@ describe('Infra e Migrações - Schema Sprint 1 para Sprint 2 (Blocos A, B, C, D
         'income_source',
         'color_label',
         'event_id',
+        'currency_code',
+        'original_value',
+        'exchange_rate',
+        'member_id',
         'status',
       ])
     );
@@ -79,10 +88,10 @@ describe('Infra e Migrações - Schema Sprint 1 para Sprint 2 (Blocos A, B, C, D
     const raw = await db.getUserDatabase();
     await expect(runMigrations(raw!)).resolves.toBeUndefined();
     const pragma = await db.executeQuery('PRAGMA user_version;');
-    expect(Number((pragma.rows.item(0) as { user_version: number }).user_version)).toBe(7);
+    expect(Number((pragma.rows.item(0) as { user_version: number }).user_version)).toBe(8);
   });
 
-  it('migra banco existente com dados da Sprint 1 preservando integridade, colunas e user_version 7', async () => {
+  it('migra banco existente com dados da Sprint 1 preservando integridade, colunas e user_version 8', async () => {
     const manager = DatabaseManager.getInstance();
     const fixtureUser = 'user-fixture-sprint1';
     await manager.setActiveUser(fixtureUser);
@@ -140,7 +149,7 @@ describe('Infra e Migrações - Schema Sprint 1 para Sprint 2 (Blocos A, B, C, D
     await runMigrations(rawFixtureDb!);
 
     const [pragmaRes] = await rawFixtureDb!.executeSql('PRAGMA user_version;');
-    expect(Number((pragmaRes.rows.item(0) as { user_version: number }).user_version)).toBe(7);
+    expect(Number((pragmaRes.rows.item(0) as { user_version: number }).user_version)).toBe(8);
 
     const [accCheck] = await rawFixtureDb!.executeSql('SELECT * FROM accounts WHERE id = ?;', ['acc-s1']);
     expect(accCheck.rows.length).toBe(1);
@@ -213,7 +222,7 @@ describe('Infra e Migrações - Schema Sprint 1 para Sprint 2 (Blocos A, B, C, D
     expect(duration).toBeLessThan(3000);
 
     const [pragmaRes] = await rawDb!.executeSql('PRAGMA user_version;');
-    expect(Number((pragmaRes.rows.item(0) as { user_version: number }).user_version)).toBe(7);
+    expect(Number((pragmaRes.rows.item(0) as { user_version: number }).user_version)).toBe(8);
 
     const [cntRes] = await rawDb!.executeSql('SELECT COUNT(*) AS total FROM transactions;');
     expect(Number((cntRes.rows.item(0) as { total: number }).total)).toBe(10000);

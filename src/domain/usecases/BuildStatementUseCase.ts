@@ -97,8 +97,9 @@ export class BuildStatementUseCase {
     const lastDay = new Date(Date.UTC(params.year, params.month, 0)).getUTCDate();
     const startDate = `${params.year}-${monthStr}-01`;
     const endOfMonthDate = `${params.year}-${monthStr}-${String(lastDay).padStart(2, '0')}`;
-    const cutoffDay = (params.asOfDate ?? new Date().toISOString()).substring(0, 10);
-    const effectiveEndDate = endOfMonthDate <= cutoffDay ? endOfMonthDate : cutoffDay;
+    const effectiveEndDate = params.asOfDate
+      ? (endOfMonthDate <= params.asOfDate.substring(0, 10) ? endOfMonthDate : params.asOfDate.substring(0, 10))
+      : endOfMonthDate;
 
     const allAccounts = await this.accountRepository.findAll();
     const accountNames = new Map<string, string>();
@@ -122,7 +123,7 @@ export class BuildStatementUseCase {
       }
     }
 
-    const priorCutoff = startDate <= cutoffDay ? startDate : addOneDay(cutoffDay);
+    const priorCutoff = startDate;
     const priorTotals = await this.transactionRepository.getTotalsBeforeDate(
       priorCutoff,
       params.accountId

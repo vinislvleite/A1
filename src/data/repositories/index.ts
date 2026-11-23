@@ -4,3 +4,4 @@ export * from './TransactionRepository';
 export * from './BudgetRepository';
 export * from './GoalRepository';
 export * from './UserRepository';
+export * from './SharedBudgetRepository';

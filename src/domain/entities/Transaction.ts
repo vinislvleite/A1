@@ -30,6 +30,10 @@ export interface Transaction {
   income_source?: string;
   color_label?: string;
   event_id?: string;
+  currency_code?: string;
+  original_value?: number;
+  exchange_rate?: number;
+  member_id?: string;
   tags: string[];
   notes?: string;
   attachment_uri?: string;
@@ -55,6 +59,10 @@ export interface CreateTransactionDTO {
   income_source?: string;
   color_label?: string;
   event_id?: string;
+  currency_code?: string;
+  original_value?: number;
+  exchange_rate?: number;
+  member_id?: string;
   tags?: string[];
   notes?: string;
   attachment_uri?: string;
@@ -78,6 +86,10 @@ export interface UpdateTransactionDTO {
   income_source?: string;
   color_label?: string;
   event_id?: string;
+  currency_code?: string;
+  original_value?: number;
+  exchange_rate?: number;
+  member_id?: string;
   tags?: string[];
   notes?: string;
   attachment_uri?: string;
@@ -103,6 +115,8 @@ export interface TransactionFilter {
   recurrenceParentId?: string;
   eventId?: string;
   excludeEvents?: boolean;
+  memberId?: string;
+  currencyCode?: string;
 }
 
 export interface CategoryMonthlyTotal {

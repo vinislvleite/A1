@@ -31,6 +31,7 @@ import { DeleteTransactionModal } from '../components/DeleteTransactionModal';
 import { formatMoneyValue } from '../components/MoneyText';
 import { usePrivacyMode } from '../context/PrivacyContext';
 import { toIsoDate, fromIsoDate, formatDate, MONTH_NAMES } from '../utils/date';
+import { ObserverModeManager } from '../services/ObserverModeService';
 import { dialog } from '../components/dialogs';
 
 const PAGE_SIZE = 20;
@@ -51,6 +52,7 @@ interface EnrichedTransaction {
   hasNotes: boolean;
   hasAttachment: boolean;
   isRecurring: boolean;
+  recurrenceParentId?: string;
   isExtraIncome: boolean;
   colorLabel?: string;
   tags: string[];
@@ -301,6 +303,7 @@ export function TransactionsListScreen() {
         hasNotes: Boolean(tx.notes && tx.notes.trim()),
         hasAttachment: Boolean(tx.attachment_uri),
         isRecurring: Boolean(tx.is_recurring),
+        recurrenceParentId: tx.recurrence_parent_id ?? undefined,
         isExtraIncome: Boolean(tx.is_extra_income),
         colorLabel: tx.color_label,
         tags: tx.tags ?? [],
@@ -428,8 +431,18 @@ export function TransactionsListScreen() {
     setMaxValInput('');
   };
 
-  const handleDelete = (item: EnrichedTransaction) => {
-    setTransactionToDelete(item);
+  const handleDelete = async (item: EnrichedTransaction) => {
+    try {
+      await ObserverModeManager.assertCanMutate('excluir transação');
+      setTransactionToDelete(item);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Modo observador ativo.';
+      await dialog.alerta({
+        titulo: 'Modo Observador Ativo',
+        mensagem: msg,
+        tipo: 'atencao',
+      });
+    }
   };
 
   const handleConfirmDelete = async (scope?: 'single' | 'future') => {
@@ -441,9 +454,14 @@ export function TransactionsListScreen() {
         setTransactionToDelete(null);
         await loadFirstPage();
       } else {
-        await transactionRepo.delete(transactionToDelete.id);
-        setItems((prev) => prev.filter((t) => t.id !== transactionToDelete.id));
-        setTransactionToDelete(null);
+        await transactionRepo.delete(transactionToDelete.id, scope ?? 'single');
+        if (scope === 'future' && transactionToDelete.isRecurring) {
+          setTransactionToDelete(null);
+          await loadFirstPage();
+        } else {
+          setItems((prev) => prev.filter((t) => t.id !== transactionToDelete.id));
+          setTransactionToDelete(null);
+        }
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Erro ao excluir transação.';
@@ -980,6 +998,8 @@ export function TransactionsListScreen() {
                 installment_group_id: transactionToDelete.installmentGroupId,
                 installment_number: transactionToDelete.installmentNumber,
                 installment_total: transactionToDelete.installmentTotal,
+                is_recurring: transactionToDelete.isRecurring,
+                recurrence_parent_id: transactionToDelete.recurrenceParentId,
               }
             : null
         }

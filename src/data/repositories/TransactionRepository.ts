@@ -31,6 +31,10 @@ interface TransactionRow {
   income_source?: string | null;
   color_label?: string | null;
   event_id?: string | null;
+  currency_code?: string | null;
+  original_value?: number | null;
+  exchange_rate?: number | null;
+  member_id?: string | null;
   tags: string;
   notes: string | null;
   attachment_uri: string | null;
@@ -141,6 +145,16 @@ export class TransactionRepository {
       income_source: row.income_source ?? undefined,
       color_label: row.color_label ?? undefined,
       event_id: row.event_id ?? undefined,
+      currency_code: row.currency_code ?? 'BRL',
+      original_value:
+        row.original_value !== null && row.original_value !== undefined
+          ? Number(row.original_value)
+          : undefined,
+      exchange_rate:
+        row.exchange_rate !== null && row.exchange_rate !== undefined
+          ? Number(row.exchange_rate)
+          : 1.0,
+      member_id: row.member_id ?? undefined,
       tags: parsedTags,
       notes: row.notes ?? undefined,
       attachment_uri: row.attachment_uri ?? undefined,
@@ -221,6 +235,16 @@ export class TransactionRepository {
       conditions.push('event_id IS NULL');
     }
 
+    if (filter.memberId) {
+      conditions.push('member_id = ?');
+      params.push(filter.memberId);
+    }
+
+    if (filter.currencyCode) {
+      conditions.push('currency_code = ?');
+      params.push(filter.currencyCode);
+    }
+
     if (filter.startDate) {
       conditions.push('date >= ?');
       params.push(filter.startDate);
@@ -291,14 +315,21 @@ export class TransactionRepository {
     }
 
     try {
+      const currencyCode = (data.currency_code ?? 'BRL').trim().toUpperCase();
+      const exchangeRate =
+        data.exchange_rate !== undefined && data.exchange_rate > 0 ? data.exchange_rate : 1.0;
+      const originalValue =
+        data.original_value !== undefined ? data.original_value : data.value;
+
       await this.dbManager.executeQuery(
         `INSERT INTO transactions (
           id, account_id, category_id, value, type, description, date,
           is_recurring, recurrence_day, recurrence_parent_id,
           installment_group_id, installment_number, installment_total,
           is_extra_income, income_source, color_label, event_id,
+          currency_code, original_value, exchange_rate, member_id,
           tags, notes, attachment_uri, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           id,
           data.account_id,
@@ -317,6 +348,10 @@ export class TransactionRepository {
           data.income_source ?? null,
           data.color_label ?? null,
           data.event_id ?? null,
+          currencyCode,
+          originalValue,
+          exchangeRate,
+          data.member_id ?? null,
           tagsJson,
           data.notes ?? null,
           data.attachment_uri ?? null,
@@ -349,6 +384,7 @@ export class TransactionRepository {
                 is_recurring, recurrence_day, recurrence_parent_id,
                 installment_group_id, installment_number, installment_total,
                 is_extra_income, income_source, color_label, event_id,
+                currency_code, original_value, exchange_rate, member_id,
                 tags, notes, attachment_uri, status, created_at, updated_at
          FROM transactions
          WHERE id = ?;`,
@@ -375,6 +411,7 @@ export class TransactionRepository {
                is_recurring, recurrence_day, recurrence_parent_id,
                installment_group_id, installment_number, installment_total,
                is_extra_income, income_source, color_label, event_id,
+               currency_code, original_value, exchange_rate, member_id,
                tags, notes, attachment_uri, status, created_at, updated_at
         FROM transactions
         ${whereSql}
@@ -428,6 +465,7 @@ export class TransactionRepository {
                is_recurring, recurrence_day, recurrence_parent_id,
                installment_group_id, installment_number, installment_total,
                is_extra_income, income_source, color_label, event_id,
+               currency_code, original_value, exchange_rate, member_id,
                tags, notes, attachment_uri, status, created_at, updated_at
         FROM transactions
         ${whereSql}
@@ -526,6 +564,16 @@ export class TransactionRepository {
       data.color_label !== undefined ? data.color_label : existing.color_label;
     const eventId =
       data.event_id !== undefined ? data.event_id : existing.event_id;
+    const currencyCode =
+      data.currency_code !== undefined
+        ? data.currency_code.trim().toUpperCase()
+        : existing.currency_code ?? 'BRL';
+    const originalValue =
+      data.original_value !== undefined ? data.original_value : existing.original_value;
+    const exchangeRate =
+      data.exchange_rate !== undefined ? data.exchange_rate : existing.exchange_rate ?? 1.0;
+    const memberId =
+      data.member_id !== undefined ? data.member_id : existing.member_id;
     const cleanTags =
       data.tags !== undefined ? this.normalizeTagsList(data.tags) : existing.tags;
     const tagsJson = JSON.stringify(cleanTags);
@@ -542,6 +590,7 @@ export class TransactionRepository {
              is_recurring = ?, recurrence_day = ?, recurrence_parent_id = ?,
              installment_group_id = ?, installment_number = ?, installment_total = ?,
              is_extra_income = ?, income_source = ?, color_label = ?, event_id = ?,
+             currency_code = ?, original_value = ?, exchange_rate = ?, member_id = ?,
              tags = ?, notes = ?, attachment_uri = ?, status = ?, updated_at = ?
          WHERE id = ?;`,
         [
@@ -561,6 +610,10 @@ export class TransactionRepository {
           incomeSource ?? null,
           colorLabel ?? null,
           eventId ?? null,
+          currencyCode,
+          originalValue ?? null,
+          exchangeRate ?? 1.0,
+          memberId ?? null,
           tagsJson,
           notes ?? null,
           attachmentUri ?? null,
@@ -683,15 +736,95 @@ export class TransactionRepository {
     }
   }
 
-  public async delete(id: string): Promise<void> {
+  public async recordRecurringExclusion(parentId: string, yearMonth: string): Promise<void> {
+    try {
+      await this.dbManager.executeQuery(
+        'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);'
+      );
+      await this.dbManager.executeQuery(
+        'INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?);',
+        [`recurring_excluded:${parentId}:${yearMonth}`, '1']
+      );
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      await LogService.getInstance().logCriticalError('RECURRING_EXCLUSION_RECORD_FAILED', message);
+    }
+  }
+
+  public async getRecurringExclusions(): Promise<Set<string>> {
+    try {
+      await this.dbManager.executeQuery(
+        'CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);'
+      );
+      const res = await this.dbManager.executeQuery(
+        'SELECT key FROM app_settings WHERE key LIKE ?;',
+        ['recurring_excluded:%']
+      );
+      const exclusions = new Set<string>();
+      for (let i = 0; i < res.rows.length; i++) {
+        const row = res.rows.item(i) as { key: string };
+        const raw = row.key.replace(/^recurring_excluded:/, '');
+        exclusions.add(raw);
+      }
+      return exclusions;
+    } catch {
+      return new Set<string>();
+    }
+  }
+
+  public async delete(
+    id: string,
+    scope: 'single' | 'future' = 'single',
+    recordExclusion: boolean = true
+  ): Promise<void> {
     const existing = await this.findById(id);
     if (!existing) {
       throw new Error(`Transação não encontrada para exclusão com ID: ${id}`);
     }
 
+    const isRecurring = Boolean(existing.is_recurring || existing.recurrence_parent_id);
+    const parentId = existing.recurrence_parent_id ?? (existing.is_recurring ? existing.id : undefined);
+    const ym = existing.date.substring(0, 7);
+
     try {
-      await this.dbManager.executeQuery('DELETE FROM transaction_tags WHERE transaction_id = ?;', [id]);
-      await this.dbManager.executeQuery('DELETE FROM transactions WHERE id = ?;', [id]);
+      if (isRecurring && parentId) {
+        if (scope === 'future') {
+          await this.disableRecurrence(parentId);
+          await this.dbManager.executeQuery(
+            'DELETE FROM transaction_tags WHERE transaction_id IN (SELECT id FROM transactions WHERE (id = ? OR recurrence_parent_id = ?) AND substr(date, 1, 7) >= ?);',
+            [parentId, parentId, ym]
+          );
+          await this.dbManager.executeQuery(
+            'DELETE FROM transactions WHERE (id = ? OR recurrence_parent_id = ?) AND substr(date, 1, 7) >= ?;',
+            [parentId, parentId, ym]
+          );
+        } else {
+          if (recordExclusion) {
+            await this.recordRecurringExclusion(parentId, ym);
+          }
+          if (!existing.recurrence_parent_id && existing.is_recurring) {
+            const children = await this.findAll({ recurrenceParentId: existing.id });
+            if (children.length > 0) {
+              const oldestChild = children.sort((a, b) => a.date.localeCompare(b.date))[0];
+              await this.update(oldestChild.id, {
+                recurrence_parent_id: undefined,
+              });
+              for (const child of children) {
+                if (child.id !== oldestChild.id) {
+                  await this.update(child.id, {
+                    recurrence_parent_id: oldestChild.id,
+                  });
+                }
+              }
+            }
+          }
+          await this.dbManager.executeQuery('DELETE FROM transaction_tags WHERE transaction_id = ?;', [id]);
+          await this.dbManager.executeQuery('DELETE FROM transactions WHERE id = ?;', [id]);
+        }
+      } else {
+        await this.dbManager.executeQuery('DELETE FROM transaction_tags WHERE transaction_id = ?;', [id]);
+        await this.dbManager.executeQuery('DELETE FROM transactions WHERE id = ?;', [id]);
+      }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       await LogService.getInstance().logCriticalError('TRANSACTION_DELETE_FAILED', message);
