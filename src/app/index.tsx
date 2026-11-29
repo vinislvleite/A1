@@ -2,7 +2,7 @@ import React from 'react';
 import { useRouter } from 'expo-router';
 import { LoginScreen } from '@/screens/LoginScreen';
 
-//ShiroBonzinho
+//Shirinho
 
 export default function IndexScreen() {
   const router = useRouter();
