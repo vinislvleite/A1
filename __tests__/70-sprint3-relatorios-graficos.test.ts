@@ -50,7 +50,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       limit_value: 800,
     });
 
-    // Janeiro 2026
     await txRepo.create({
       account_id: accId,
       category_id: catSalId,
@@ -70,7 +69,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       is_recurring: false,
     });
 
-    // Abril 2026
     await txRepo.create({
       account_id: accId,
       category_id: catSalId,
@@ -90,7 +88,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       is_recurring: false,
     });
 
-    // Maio 2026 (mês principal de referência)
     await txRepo.create({
       account_id: accId,
       category_id: catSalId,
@@ -110,7 +107,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       is_recurring: false,
       is_extra_income: true,
     });
-    // 10/05/2026 é domingo (dayOfWeek = 0)
     await txRepo.create({
       account_id: accId,
       category_id: catAlimId,
@@ -120,7 +116,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       date: '2026-05-10T15:00:00.000Z',
       is_recurring: false,
     });
-    // 15/05/2026 é sexta-feira (dayOfWeek = 5)
     await txRepo.create({
       account_id: accId,
       category_id: catMoradId,
@@ -130,7 +125,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       date: '2026-05-15T12:00:00.000Z',
       is_recurring: true,
     });
-    // Transação pendente (não deve entrar como confirmada nos KPIs de gasto realizado)
     await txRepo.create({
       account_id: accId,
       category_id: catAlimId,
@@ -142,7 +136,6 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
       status: 'pendente',
     });
 
-    // Maio 2025 para comparação ano anterior
     await txRepo.create({
       account_id: accId,
       category_id: catAlimId,
@@ -177,9 +170,7 @@ describe('Sprint 3 (Bloco 1): Relatórios, KPIs, Evolução, Comparativos, Casca
     expect(monthlyPoints).toHaveLength(5);
     const jan = monthlyPoints[0];
     const mai = monthlyPoints[monthlyPoints.length - 1];
-    // Saldo Jan: 1000 (inicial) + (-500 de 2025) + 4000 - 500 = 4000
     expect(jan.balance).toBe(4000);
-    // Saldo Abr: +4400 = 8400; Saldo Mai: +4500 = 12900
     expect(mai.balance).toBe(12900);
 
     const weeklyPoints = await analytics.getBalanceEvolution({

@@ -36,7 +36,6 @@ export function PlanningScreen() {
   const [goals, setGoals] = useState<PlanningGoalSummary[]>([]);
   const [suggestedReserveTarget, setSuggestedReserveTarget] = useState<number>(0);
 
-  // Form nova meta / reserva (US69 & US70)
   const [goalName, setGoalName] = useState<string>('');
   const [goalTarget, setGoalTarget] = useState<string>('');
   const [goalDeadline, setGoalDeadline] = useState<string>('31/12/2026');
@@ -44,14 +43,12 @@ export function PlanningScreen() {
   const [isReserveMode, setIsReserveMode] = useState<boolean>(false);
   const [trackingMode, setTrackingMode] = useState<GoalTrackingMode>('balance');
 
-  // Simulador investimentos (US71)
   const [invInitial, setInvInitial] = useState<string>('5000');
   const [invMonthly, setInvMonthly] = useState<string>('500');
   const [invRate, setInvRate] = useState<string>('0.95');
   const [invMonths, setInvMonths] = useState<string>('36');
   const [invResult, setInvResult] = useState<InvestmentSimulationResult | null>(null);
 
-  // Planejador aposentadoria (US72)
   const [retAge, setRetAge] = useState<string>('30');
   const [retTargetAge, setRetTargetAge] = useState<string>('65');
   const [retLifeExp, setRetLifeExp] = useState<string>('88');

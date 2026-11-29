@@ -38,17 +38,14 @@ export function SharedBudgetScreen() {
   const [activeMemberId, setActiveMemberId] = useState<string | null>(null);
   const [breakdown, setBreakdown] = useState<MemberSpendingBreakdown[]>([]);
 
-  // Novo orçamento compartilhado (US76)
   const [budgetName, setBudgetName] = useState<string>('');
   const [ownerName, setOwnerName] = useState<string>('Vinicius');
   const [budgetLimit, setBudgetLimit] = useState<string>('5000');
 
-  // Convidar editor ou observador (US76 & US77)
   const [inviteName, setInviteName] = useState<string>('');
   const [inviteIdentifier, setInviteIdentifier] = useState<string>('');
   const [inviteRole, setInviteRole] = useState<'editor' | 'observer'>('editor');
 
-  // Modo observador e pacote offline
   const [observerPin, setObserverPin] = useState<string>('');
   const [unlockPinInput, setUnlockPinInput] = useState<string>('');
   const [syncPackageText, setSyncPackageText] = useState<string>('');
@@ -286,7 +283,6 @@ export function SharedBudgetScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Status de Modo Observador (US77) */}
           <View
             style={[
               styles.card,
@@ -333,7 +329,6 @@ export function SharedBudgetScreen() {
             )}
           </View>
 
-          {/* Criar orçamento compartilhado (US76) */}
           {!observerState.isObserverMode && (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Criar Orçamento Compartilhado Offline-First</Text>
@@ -358,7 +353,6 @@ export function SharedBudgetScreen() {
             </View>
           )}
 
-          {/* Lista / gerenciamento de orçamento selecionado */}
           {selectedBudget && (
             <>
               <View style={styles.card}>
@@ -446,7 +440,6 @@ export function SharedBudgetScreen() {
                 )}
               </View>
 
-              {/* Resumo por membro */}
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Gastos por Membro (Mês Atual)</Text>
                 {breakdown.map((b, idx) => (
@@ -466,7 +459,6 @@ export function SharedBudgetScreen() {
                 ))}
               </View>
 
-              {/* Pacotes offline de sincronização e leitura */}
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Sincronização Offline (Pacotes Assinados Localmente)</Text>
                 <Text style={styles.mutedText}>

@@ -41,11 +41,9 @@ export function ImportExportScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [busy, setBusy] = useState<boolean>(false);
 
-  // Export CSV (US73)
   const [lastExportPath, setLastExportPath] = useState<string | null>(null);
   const [lastExportRows, setLastExportRows] = useState<number>(0);
 
-  // Import CSV (US74)
   const [csvRawText, setCsvRawText] = useState<string>('');
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvMapping, setCsvMapping] = useState<CsvColumnMapping>({
@@ -57,7 +55,6 @@ export function ImportExportScreen() {
   });
   const [csvPreview, setCsvPreview] = useState<ParsedPortableTransaction[]>([]);
 
-  // Import OFX/QIF (US75)
   const [bankRawText, setBankRawText] = useState<string>('');
   const [bankFileName, setBankFileName] = useState<string>('');
   const [bankFormat, setBankFormat] = useState<'OFX' | 'QIF' | null>(null);

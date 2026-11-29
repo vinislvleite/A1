@@ -48,7 +48,6 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
     catLazerId = cats.lazer;
     catSalId = cats.sal;
 
-    // Histórico 3 meses (Fev, Mar, Abr) de Alimentação ~ R$ 500/mês
     for (const m of [2, 3, 4]) {
       await txRepo.create({
         account_id: accId,
@@ -61,7 +60,6 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
       });
     }
 
-    // Orçamento Alimentação Maio = 700, gasto em Maio = 1400 (estourado e muito acima da média de 500)
     await budRepo.create({
       category_id: catAlimId,
       month: 5,
@@ -87,7 +85,6 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
       is_recurring: false,
     });
 
-    // Receita recorrente dia 5 e conta fixa dia 20
     await txRepo.create({
       account_id: accId,
       category_id: catSalId,
@@ -137,7 +134,6 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
     expect(alimOnline?.userMonthlySpend).toBe(1400);
     expect(alimOnline?.status).toBe('acima');
 
-    // Simula dispositivo completamente offline
     const mockOfflineFetch = jest.fn(async () => {
       throw new Error('Network request failed');
     });
@@ -190,10 +186,8 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
     );
     expect(forecast30d.points).toHaveLength(30);
     expect(forecast30d.movingAverage7dDailyExpense).toBeGreaterThan(0);
-    // Dia 20 deve incluir saída programada da conta fixa de R$ 2.200
     const day20 = forecast30d.points.find((p) => p.dateIso === '2026-05-20');
     expect(day20?.scheduledOutflows).toBe(2200);
-    // Dia 05 de junho deve incluir receita recorrente de R$ 4.500
     const june5 = forecast30d.points.find((p) => p.dateIso === '2026-06-05');
     expect(june5?.scheduledInflows).toBe(4500);
   });
@@ -212,7 +206,6 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
       goalType: 'economia',
       trackingMode: 'balance',
     });
-    // Saldo atual da conta: 3000 + 4500 - (1500+1400+400) = 4200
     expect(metaSaldo.effectiveSavedValue).toBe(4200);
     expect(metaSaldo.progressPercent).toBe(42);
 
@@ -243,7 +236,6 @@ describe('Sprint 3 (Bloco 2): API IBGE, Insights, Previsão 30d, Metas, Reserva,
       months: 12,
     });
     expect(inv.totalInvested).toBe(2200);
-    // 1000*(1.01^12) + 100*((1.01^12 - 1)/0.01) = 1126.83 + 1268.25 = 2395.08
     expect(inv.finalAmount).toBeCloseTo(2395.08, 1);
     expect(inv.timeline).toHaveLength(13);
 

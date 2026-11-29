@@ -119,7 +119,6 @@ export function ReportsScreen() {
       const startIso = `${selectedYear}-${mStr}-01T00:00:00.000Z`;
       const endIso = `${selectedYear}-${mStr}-${String(lastDay).padStart(2, '0')}T23:59:59.999Z`;
 
-      // Não bloqueia os gráficos locais aguardando timeout da API pública do IBGE
       nationalStats
         .compareUserWithNationalAverage(selectedMonth, selectedYear)
         .then((natRes) => setNationalBenchmarks(natRes))

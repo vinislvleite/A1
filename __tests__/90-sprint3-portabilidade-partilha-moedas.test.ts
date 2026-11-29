@@ -192,7 +192,6 @@ OFXHEADER:100
       role: 'observer',
     });
 
-    // Observador não pode ser ativado como editor de lançamentos
     await expect(shared.setActiveMember(observadorJoao.id)).rejects.toThrow();
 
     await shared.setActiveMember(editorMaria.id);
@@ -221,7 +220,6 @@ OFXHEADER:100
     const mariaStats = breakdown.find((b) => b.memberId === editorMaria.id);
     expect(mariaStats?.totalExpense).toBe(320);
 
-    // Exporta pacote assinado e rejeita se adulterado
     const pkgJson = await shared.exportOfflinePackage({
       sharedBudgetId: budget.id,
       mode: 'sync',
@@ -229,7 +227,6 @@ OFXHEADER:100
     const tamperedJson = pkgJson.replace('Compra Maria', 'Compra Adulterada');
     await expect(shared.importOfflinePackage(tamperedJson)).rejects.toThrow(/inválida|adulterado/i);
 
-    // Modo Observador Somente Leitura (US77) + Auditoria em system_logs (RNF #9)
     await ObserverModeManager.enableObserverMode({
       observerName: 'João Observador',
       sharedBudgetName: budget.name,
@@ -293,7 +290,6 @@ OFXHEADER:100
     expect(loaded?.original_value).toBe(100);
     expect(loaded?.value).toBe(550);
 
-    // Sem internet: deve usar cache persistido no SQLite
     const fxOffline = new ExchangeRateService(db, {
       fetcher: (async () => {
         throw new Error('Offline');
