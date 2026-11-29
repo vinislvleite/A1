@@ -44,6 +44,28 @@ function formatCompactMoney(val: number, hidden?: boolean): string {
   return `${sign}${abs.toFixed(0)}`;
 }
 
+const AXIS_LABEL_ABBR: Record<string, string> = {
+  'Alimentação': 'Alim.',
+  'Transporte': 'Transp.',
+  'Educação': 'Educ.',
+  'Serviços': 'Serv.',
+  'Saldo Inicial': 'Saldo I.',
+  'Saldo Final': 'Saldo F.',
+  'Receitas': 'Receit.',
+  'Demais Desp.': 'Demais',
+};
+
+function formatAxisLabel(label: string, maxLen: number): string {
+  const trimmed = label.trim();
+  if (AXIS_LABEL_ABBR[trimmed]) {
+    return AXIS_LABEL_ABBR[trimmed];
+  }
+  if (trimmed.length <= maxLen) {
+    return trimmed;
+  }
+  return `${trimmed.slice(0, Math.max(1, maxLen - 1)).trimEnd()}.`;
+}
+
 function polarToCartesian(cx: number, cy: number, radius: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180.0;
   return {
@@ -239,7 +261,7 @@ export function SvgBarChart({
                 fill="#94A3B8"
                 fontSize="9"
                 textAnchor="middle">
-                {item.label.slice(0, 6)}
+                {formatAxisLabel(item.label, 7)}
               </SvgText>
             </G>
           );
@@ -343,7 +365,7 @@ export function SvgGroupedBarChart({
                 fill="#94A3B8"
                 fontSize="8"
                 textAnchor="middle">
-                {item.label.slice(0, 7)}
+                {formatAxisLabel(item.label, 8)}
               </SvgText>
             </G>
           );
@@ -539,7 +561,7 @@ export function SvgWaterfallChart({
                 fill="#94A3B8"
                 fontSize="8"
                 textAnchor="middle">
-                {step.label.slice(0, 7)}
+                {formatAxisLabel(step.label, 8)}
               </SvgText>
             </G>
           );

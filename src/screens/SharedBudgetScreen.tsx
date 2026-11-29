@@ -453,7 +453,11 @@ export function SharedBudgetScreen() {
                   <View key={b.memberId ?? `none-${idx}`} style={styles.memberRow}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.memberName}>{b.memberName}</Text>
-                      <Text style={styles.memberMeta}>{b.transactionCount} transações</Text>
+                      <Text style={styles.memberMeta}>
+                        {b.transactionCount === 1
+                          ? '1 transação'
+                          : `${b.transactionCount} transações`}
+                      </Text>
                     </View>
                     <Text style={styles.memberExpense}>
                       {formatMoneyValue(b.totalExpense, isPrivacyEnabled)}
@@ -474,7 +478,7 @@ export function SharedBudgetScreen() {
                   onPress={() => handleExportPackage('sync')}
                 />
                 <FinanceButton
-                  title="Compartilhar Visão Observador (.ofview.json)"
+                  title="Exportar Visão Observador (.ofview)"
                   variant="outline"
                   onPress={() => handleExportPackage('observer_readonly')}
                 />

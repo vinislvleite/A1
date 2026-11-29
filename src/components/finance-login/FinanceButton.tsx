@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.2,
+    textAlign: 'center',
   },
   leftIconWrapper: {
     marginRight: 10,

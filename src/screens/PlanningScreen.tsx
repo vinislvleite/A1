@@ -251,7 +251,7 @@ export function PlanningScreen() {
 
                 <FinanceInput
                   label={isReserveMode ? 'Título da Reserva' : 'Nome da Meta'}
-                  placeholder="Ex.: Viagem, Carro ou Reserva de Emergência"
+                  placeholder="Ex.: Viagem, Carro ou Reserva"
                   value={goalName}
                   onChangeText={setGoalName}
                 />
