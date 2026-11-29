@@ -15,6 +15,20 @@ export const SUPPORTED_CURRENCIES: CurrencyMetadata[] = [
   { code: 'JPY', name: 'Iene Japonês', symbol: '¥' },
 ];
 
+export function formatExchangeRateValue(rate: number): string {
+  return rate >= 0.1 ? rate.toFixed(2) : rate.toFixed(4);
+}
+
+export function formatExchangePairLabel(
+  fromCurrency: string,
+  toCurrency: string,
+  rate: number
+): string {
+  return `1 ${fromCurrency.trim().toUpperCase()} = ${formatExchangeRateValue(rate)} ${toCurrency
+    .trim()
+    .toUpperCase()}`;
+}
+
 const FALLBACK_RATES_FROM_USD: Record<SupportedCurrencyCode, number> = {
   USD: 1.0,
   BRL: 5.75,

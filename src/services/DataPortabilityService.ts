@@ -118,7 +118,10 @@ export function parseFlexibleAmount(raw: string): number {
   return Number(clean);
 }
 
-export function parseFlexibleDateToIso(raw: string): string | null {
+export function parseFlexibleDateToIso(
+  raw: string,
+  preferMonthFirst: boolean = false
+): string | null {
   const s = raw.trim();
   if (!s) return null;
 
@@ -127,24 +130,38 @@ export function parseFlexibleDateToIso(raw: string): string | null {
     return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}T12:00:00.000Z`;
   }
 
-  const brMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if (brMatch) {
-    return `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}T12:00:00.000Z`;
-  }
-
   const ofxMatch = s.match(/^(\d{4})(\d{2})(\d{2})/);
   if (ofxMatch) {
     return `${ofxMatch[1]}-${ofxMatch[2]}-${ofxMatch[3]}T12:00:00.000Z`;
   }
 
-  const qifSlashMatch = s.match(/^(\d{1,2})[\/\-'](\d{1,2})[\/\-'](\d{2,4})/);
-  if (qifSlashMatch) {
-    const first = Number(qifSlashMatch[1]);
-    const second = Number(qifSlashMatch[2]);
-    let yearNum = Number(qifSlashMatch[3]);
+  const slashMatch = s.match(/^(\d{1,2})[\/\-'](\d{1,2})[\/\-'](\d{2,4})/);
+  if (slashMatch) {
+    const first = Number(slashMatch[1]);
+    const second = Number(slashMatch[2]);
+    let yearNum = Number(slashMatch[3]);
     if (yearNum < 100) yearNum += yearNum >= 70 ? 1900 : 2000;
-    const day = first > 12 ? first : second > 12 ? second : first;
-    const month = first > 12 ? second : second > 12 ? first : second;
+
+    let day: number;
+    let month: number;
+    if (first > 12 && second <= 12) {
+      day = first;
+      month = second;
+    } else if (second > 12 && first <= 12) {
+      month = first;
+      day = second;
+    } else if (preferMonthFirst) {
+      month = first;
+      day = second;
+    } else {
+      day = first;
+      month = second;
+    }
+
+    if (month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+
     return `${yearNum}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T12:00:00.000Z`;
   }
 
@@ -246,7 +263,7 @@ export function parseQifTransactions(rawQif: string): ParsedPortableTransaction[
       else if (prefix === 'N') numberId = payload;
     }
 
-    const dateIso = parseFlexibleDateToIso(rawDate);
+    const dateIso = parseFlexibleDateToIso(rawDate, true);
     const amount = parseFlexibleAmount(rawAmount);
     if (!dateIso || !Number.isFinite(amount) || amount === 0) {
       continue;

@@ -28,7 +28,11 @@ import { AccountRepository } from '../data/repositories/AccountRepository';
 import { BudgetRepository } from '../data/repositories/BudgetRepository';
 import { NotificationService } from '../services/NotificationService';
 import { suggestCategoryFromData } from '../services/CategorySuggestionService';
-import { ExchangeRateService, SUPPORTED_CURRENCIES } from '../services/ExchangeRateService';
+import {
+  ExchangeRateService,
+  SUPPORTED_CURRENCIES,
+  formatExchangePairLabel,
+} from '../services/ExchangeRateService';
 import { SharedBudgetService } from '../services/SharedBudgetService';
 import { ObserverModeManager } from '../services/ObserverModeService';
 import { SharedBudgetMember, SupportedCurrencyCode } from '../domain/entities/Sprint3';
@@ -326,20 +330,17 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
         );
         if (cancelled) return;
         setExchangeRate(conv.rate);
-        const sourceTag =
-          conv.source === 'ExchangeRate-API'
-            ? 'ExchangeRate-API'
-            : conv.source === 'cache'
-            ? 'Cache Local'
-            : 'Fallback Offline';
+        const pairLabel = formatExchangePairLabel(
+          transactionCurrency,
+          primaryCurrency,
+          conv.rate
+        );
         if (parsedAmount > 0) {
           setRatePreviewLabel(
-            `Convertido: ${formatCurrencyBRL(conv.convertedValue)} (1 ${transactionCurrency} = ${conv.rate.toFixed(4)} ${primaryCurrency} • ${sourceTag})`
+            `Convertido: ${formatCurrencyBRL(conv.convertedValue)} (${pairLabel})`
           );
         } else {
-          setRatePreviewLabel(
-            `Taxa: 1 ${transactionCurrency} = ${conv.rate.toFixed(4)} ${primaryCurrency} (${sourceTag})`
-          );
+          setRatePreviewLabel(pairLabel);
         }
       } catch {
         if (!cancelled) setRatePreviewLabel(null);
@@ -1582,7 +1583,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Observações (opcional)</Text>
               <View style={styles.textAreaBox}>
-                <Feather name="file-text" size={16} color="#60A5FA" style={{ marginTop: 2 }} />
+                <Feather name="file-text" size={16} color="#60A5FA" />
                 <TextInput
                   style={styles.textAreaInput}
                   value={notes}
@@ -1591,7 +1592,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
                   placeholderTextColor="#64748B"
                   multiline
                   numberOfLines={3}
-                  textAlignVertical="top"
+                  textAlignVertical="center"
                   selectionColor="#60A5FA"
                   maxLength={500}
                 />
@@ -2592,6 +2593,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 80,
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
   },
   textAreaInput: {

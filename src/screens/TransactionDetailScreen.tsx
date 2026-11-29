@@ -25,6 +25,8 @@ import { formatMoneyValue } from '../components/MoneyText';
 import { dialog } from '../components/dialogs';
 import { usePrivacyMode } from '../context/PrivacyContext';
 import { useObserverMode } from '../services/ObserverModeService';
+import { ExchangeRateService, formatExchangePairLabel } from '../services/ExchangeRateService';
+import { SupportedCurrencyCode } from '../domain/entities/Sprint3';
 import { formatDateTime as formatDateTimeUtil } from '../utils/date';
 
 export interface TransactionDetailScreenProps {
@@ -47,6 +49,7 @@ export function TransactionDetailScreen({ id }: TransactionDetailScreenProps) {
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showImageZoom, setShowImageZoom] = useState(false);
+  const [primaryCurrency, setPrimaryCurrency] = useState<SupportedCurrencyCode>('BRL');
 
   const transactionRepo = new TransactionRepository();
   const categoryRepo = new CategoryRepository();
@@ -62,14 +65,16 @@ export function TransactionDetailScreen({ id }: TransactionDetailScreenProps) {
         return;
       }
 
-      const [cat, acc] = await Promise.all([
+      const [cat, acc, cur] = await Promise.all([
         categoryRepo.findById(tx.category_id),
         accountRepo.findById(tx.account_id),
+        new ExchangeRateService().getPrimaryCurrency(),
       ]);
 
       setTransaction(tx);
       setCategory(cat);
       setAccount(acc);
+      setPrimaryCurrency(cur);
     } catch {
       dialog.alerta({
         titulo: 'Erro',
@@ -464,13 +469,18 @@ export function TransactionDetailScreen({ id }: TransactionDetailScreenProps) {
           </TouchableOpacity>
 
           {transaction.currency_code &&
-            transaction.currency_code !== 'BRL' &&
+            transaction.currency_code !== primaryCurrency &&
             transaction.original_value !== undefined && (
               <View style={styles.observerBadgeBox}>
                 <Feather name="globe" size={14} color="#60A5FA" />
                 <Text style={styles.observerBadgeText}>
-                  Original: {transaction.original_value.toFixed(2)} {transaction.currency_code} (Taxa:{' '}
-                  {(transaction.exchange_rate ?? 1).toFixed(4)})
+                  Original: {transaction.original_value.toFixed(2)} {transaction.currency_code} (
+                  {formatExchangePairLabel(
+                    transaction.currency_code,
+                    primaryCurrency,
+                    transaction.exchange_rate ?? 1
+                  )}
+                  )
                 </Text>
               </View>
             )}

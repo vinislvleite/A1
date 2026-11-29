@@ -104,7 +104,7 @@ export function AccountScreen() {
 
   const handleSelectPrimaryCurrency = async () => {
     const picked = await dialog.bottomSheet<SupportedCurrencyCode>({
-      titulo: 'Moeda Principal (US78)',
+      titulo: 'Moeda Principal',
       descricao: 'Transações em outras moedas serão convertidas automaticamente para esta moeda.',
       opcoes: SUPPORTED_CURRENCIES.map((c) => ({
         id: c.code,

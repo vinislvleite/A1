@@ -125,7 +125,7 @@ export function PrivacyPolicyScreen() {
         </View>
 
         <View style={styles.sectionHeadingWrapper}>
-          <Text style={styles.sectionHeading}>PILARE S DE PRIVACIDADE</Text>
+          <Text style={styles.sectionHeading}>PILARES DE PRIVACIDADE</Text>
         </View>
 
         <View style={styles.pillarsList}>

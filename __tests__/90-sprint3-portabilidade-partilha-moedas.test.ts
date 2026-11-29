@@ -3,7 +3,7 @@ import { AccountRepository } from '../src/data/repositories/AccountRepository';
 import { CategoryRepository } from '../src/data/repositories/CategoryRepository';
 import { TransactionRepository } from '../src/data/repositories/TransactionRepository';
 import { DataPortabilityService } from '../src/services/DataPortabilityService';
-import { ExchangeRateService } from '../src/services/ExchangeRateService';
+import { ExchangeRateService, formatExchangePairLabel } from '../src/services/ExchangeRateService';
 import { ObserverModeManager } from '../src/services/ObserverModeService';
 import { SharedBudgetService } from '../src/services/SharedBudgetService';
 import { LogService } from '../src/services/LogService';
@@ -151,18 +151,24 @@ OFXHEADER:100
       'T-64.20',
       'PFarmacia Popular',
       '^',
+      'D11/20/2026',
+      'T-45.90',
+      'PNetflix Assinatura',
+      '^',
     ].join('\n');
 
     const parsedQif = await service.parseBankStatementFile(sampleQif, 'movimento.qif');
     expect(parsedQif.format).toBe('QIF');
-    expect(parsedQif.items).toHaveLength(1);
+    expect(parsedQif.items).toHaveLength(2);
     expect(parsedQif.items[0].description).toContain('Farmacia Popular');
+    expect(parsedQif.items[0].date.startsWith('2026-06-18')).toBe(true);
+    expect(parsedQif.items[1].date.startsWith('2026-11-20')).toBe(true);
 
     const qifImport = await service.importParsedTransactions({
       items: parsedQif.items,
       accountId,
     });
-    expect(qifImport.importedCount).toBe(1);
+    expect(qifImport.importedCount).toBe(2);
   });
 
   it('US76 & US77: gerencia orçamento compartilhado por membro, pacote offline assinado e modo observador somente leitura', async () => {
@@ -297,6 +303,8 @@ OFXHEADER:100
     expect(convOffline.convertedValue).toBe(1100);
     expect(convOffline.source).toBe('cache');
     expect(convOffline.isOfflineFallback).toBe(true);
+    expect(formatExchangePairLabel('USD', 'BRL', 5.95)).toBe('1 USD = 5.95 BRL');
+    expect(formatExchangePairLabel('EUR', 'BRL', 10)).toBe('1 EUR = 10.00 BRL');
   });
 
   it('Backup criptografado v8 inclui tabelas da Sprint 3 e migra backup v7 automaticamente para v8', async () => {

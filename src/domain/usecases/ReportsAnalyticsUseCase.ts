@@ -270,15 +270,20 @@ export class ReportsAnalyticsUseCase {
     return points;
   }
 
-  public async getDashboardKPIs(month: number, year: number): Promise<DashboardKPIsSummary> {
+  public async getDashboardKPIs(
+    month: number,
+    year: number,
+    memberId?: string
+  ): Promise<DashboardKPIsSummary> {
     const { startDate, endDate } = this.getMonthDateRange(month, year);
 
     const [report, pendingTxs] = await Promise.all([
-      this.getMonthlyReport(month, year),
+      this.getMonthlyReport(month, year, memberId),
       this.txRepo.findAll({
         status: 'pendente',
         startDate,
         endDate,
+        memberId,
       }),
     ]);
 

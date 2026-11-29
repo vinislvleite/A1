@@ -73,10 +73,16 @@ export function ReportsScreen() {
   const [monthlyReport, setMonthlyReport] = useState<MonthlyReportSummary | null>(null);
   const [kpis, setKpis] = useState<DashboardKPIsSummary | null>(null);
   const [quickOverview, setQuickOverview] = useState<QuickOverviewSummary | null>(null);
-  const [balanceEvolution, setBalanceEvolution] = useState<BalanceEvolutionPoint[]>([]);
+  const [evolutionByGranularity, setEvolutionByGranularity] = useState<{
+    monthly: BalanceEvolutionPoint[];
+    weekly: BalanceEvolutionPoint[];
+  }>({ monthly: [], weekly: [] });
   const [waterfallSteps, setWaterfallSteps] = useState<WaterfallStep[]>([]);
   const [scatterSummary, setScatterSummary] = useState<IncomeExpenseScatterSummary | null>(null);
-  const [comparison, setComparison] = useState<MonthComparisonSummary | null>(null);
+  const [comparisonsByMode, setComparisonsByMode] = useState<{
+    previous_month: MonthComparisonSummary | null;
+    previous_year: MonthComparisonSummary | null;
+  }>({ previous_month: null, previous_year: null });
   const [weekdayRows, setWeekdayRows] = useState<WeekdaySpendingRow[]>([]);
   const [nationalBenchmarks, setNationalBenchmarks] = useState<NationalBenchmarkComparison[]>([]);
   const [annualReport, setAnnualReport] = useState<AnnualReportSummary | null>(null);
@@ -86,9 +92,21 @@ export function ReportsScreen() {
   const [balanceForecast30d, setBalanceForecast30d] = useState<BalanceForecast30Days | null>(null);
 
   const annualShotRef = useRef<ViewShotRef>(null);
+  const hasLoadedOnceRef = useRef<boolean>(false);
+
+  const balanceEvolution =
+    evolutionGranularity === 'monthly'
+      ? evolutionByGranularity.monthly
+      : evolutionByGranularity.weekly;
+  const comparison =
+    comparisonMode === 'previous_month'
+      ? comparisonsByMode.previous_month
+      : comparisonsByMode.previous_year;
 
   const loadReportsData = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedOnceRef.current) {
+      setLoading(true);
+    }
     try {
       const analytics = new ReportsAnalyticsUseCase();
       const insights = new FinancialInsightsUseCase();
@@ -101,17 +119,24 @@ export function ReportsScreen() {
       const startIso = `${selectedYear}-${mStr}-01T00:00:00.000Z`;
       const endIso = `${selectedYear}-${mStr}-${String(lastDay).padStart(2, '0')}T23:59:59.999Z`;
 
+      // Não bloqueia os gráficos locais aguardando timeout da API pública do IBGE
+      nationalStats
+        .compareUserWithNationalAverage(selectedMonth, selectedYear)
+        .then((natRes) => setNationalBenchmarks(natRes))
+        .catch(() => {});
+
       const [
         loadedMembers,
         rep,
         kpiRes,
         quickRes,
-        evolRes,
+        evolMonthlyRes,
+        evolWeeklyRes,
         waterRes,
         scatterRes,
-        compRes,
+        compPrevMonthRes,
+        compPrevYearRes,
         weekRes,
-        natRes,
         annRes,
         anomRes,
         recRes,
@@ -120,14 +145,15 @@ export function ReportsScreen() {
       ] = await Promise.all([
         sharedService.listMembers(),
         analytics.getMonthlyReport(selectedMonth, selectedYear, selectedMemberId),
-        analytics.getDashboardKPIs(selectedMonth, selectedYear),
+        analytics.getDashboardKPIs(selectedMonth, selectedYear, selectedMemberId),
         analytics.getQuickOverview(selectedMonth, selectedYear),
-        analytics.getBalanceEvolution({ granularity: evolutionGranularity }),
+        analytics.getBalanceEvolution({ granularity: 'monthly' }),
+        analytics.getBalanceEvolution({ granularity: 'weekly' }),
         analytics.getCashFlowWaterfall(selectedMonth, selectedYear),
         analytics.getIncomeExpenseScatter(12),
-        analytics.compareMonths(selectedMonth, selectedYear, comparisonMode),
+        analytics.compareMonths(selectedMonth, selectedYear, 'previous_month'),
+        analytics.compareMonths(selectedMonth, selectedYear, 'previous_year'),
         analytics.getSpendingByWeekday(startIso, endIso),
-        nationalStats.compareUserWithNationalAverage(selectedMonth, selectedYear),
         analytics.getAnnualReport(selectedYear),
         insights.detectSpendingIncreases(selectedMonth, selectedYear),
         insights.generateSavingsRecommendations(selectedMonth, selectedYear),
@@ -139,30 +165,30 @@ export function ReportsScreen() {
       setMonthlyReport(rep);
       setKpis(kpiRes);
       setQuickOverview(quickRes);
-      setBalanceEvolution(evolRes);
+      setEvolutionByGranularity({
+        monthly: evolMonthlyRes,
+        weekly: evolWeeklyRes,
+      });
       setWaterfallSteps(waterRes);
       setScatterSummary(scatterRes);
-      setComparison(compRes);
+      setComparisonsByMode({
+        previous_month: compPrevMonthRes,
+        previous_year: compPrevYearRes,
+      });
       setWeekdayRows(weekRes);
-      setNationalBenchmarks(natRes);
       setAnnualReport(annRes);
       setAnomalies(anomRes);
       setRecommendations(recRes);
       setMonthForecast(mForeRes);
       setBalanceForecast30d(bForeRes);
+      hasLoadedOnceRef.current = true;
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Erro ao carregar relatórios.';
       dialog.toast({ mensagem: msg, tipo: 'erro' });
     } finally {
       setLoading(false);
     }
-  }, [
-    selectedMonth,
-    selectedYear,
-    evolutionGranularity,
-    comparisonMode,
-    selectedMemberId,
-  ]);
+  }, [selectedMonth, selectedYear, selectedMemberId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -302,6 +328,7 @@ export function ReportsScreen() {
       {!isQuickViewMode && (
         <ScrollView
           horizontal
+          style={styles.tabsScroll}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tabsRow}>
           {(
@@ -381,7 +408,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Resumo Textual do Mês (US53)</Text>
+                <Text style={styles.cardTitle}>Resumo Textual do Mês</Text>
                 <Text style={styles.bodyText}>
                   {isPrivacyEnabled
                     ? 'Modo de privacidade ativo. Desative para ver os montantes no texto.'
@@ -390,7 +417,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Distribuição de Gastos (Pizza SVG)</Text>
+                <Text style={styles.cardTitle}>Distribuição de Gastos</Text>
                 <SvgPieChart
                   data={monthlyReport.categories.map((c) => ({
                     label: c.categoryName,
@@ -404,7 +431,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Gastos por Categoria (Barras SVG)</Text>
+                <Text style={styles.cardTitle}>Gastos por Categoria</Text>
                 <SvgBarChart
                   data={monthlyReport.categories.slice(0, 6).map((c) => ({
                     label: c.categoryName,
@@ -420,26 +447,24 @@ export function ReportsScreen() {
           {!isQuickViewMode && activeTab === 'fluxo' && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.cardTitle}>Evolução do Saldo (US54)</Text>
-                  <View style={styles.inlineRow}>
-                    <TouchableOpacity
-                      style={[
-                        styles.chipBtn,
-                        evolutionGranularity === 'monthly' && styles.chipBtnActive,
-                      ]}
-                      onPress={() => setEvolutionGranularity('monthly')}>
-                      <Text style={styles.chipBtnText}>Mensal</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.chipBtn,
-                        evolutionGranularity === 'weekly' && styles.chipBtnActive,
-                      ]}
-                      onPress={() => setEvolutionGranularity('weekly')}>
-                      <Text style={styles.chipBtnText}>Semanal</Text>
-                    </TouchableOpacity>
-                  </View>
+                <Text style={styles.cardTitle}>Evolução do Saldo</Text>
+                <View style={styles.filterRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.chipBtn,
+                      evolutionGranularity === 'monthly' && styles.chipBtnActive,
+                    ]}
+                    onPress={() => setEvolutionGranularity('monthly')}>
+                    <Text style={styles.chipBtnText}>Mensal</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.chipBtn,
+                      evolutionGranularity === 'weekly' && styles.chipBtnActive,
+                    ]}
+                    onPress={() => setEvolutionGranularity('weekly')}>
+                    <Text style={styles.chipBtnText}>Semanal</Text>
+                  </TouchableOpacity>
                 </View>
                 <SvgLineChart
                   data={balanceEvolution.map((p) => ({
@@ -451,7 +476,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Fluxo de Caixa em Cascata (US61)</Text>
+                <Text style={styles.cardTitle}>Fluxo de Caixa em Cascata</Text>
                 <Text style={styles.cardSubtitle}>
                   Entradas fixas/extras e saídas principais do saldo inicial ao final
                 </Text>
@@ -460,7 +485,7 @@ export function ReportsScreen() {
 
               {scatterSummary && (
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Dispersão: Renda × Gastos (US62)</Text>
+                  <Text style={styles.cardTitle}>Dispersão: Renda × Gastos</Text>
                   <Text style={styles.cardSubtitle}>
                     Correlação de Pearson (r): {scatterSummary.correlationCoefficient.toFixed(2)}
                   </Text>
@@ -481,26 +506,24 @@ export function ReportsScreen() {
           {!isQuickViewMode && activeTab === 'comparativos' && comparison && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.cardTitle}>Comparação Lado a Lado (US59)</Text>
-                  <View style={styles.inlineRow}>
-                    <TouchableOpacity
-                      style={[
-                        styles.chipBtn,
-                        comparisonMode === 'previous_month' && styles.chipBtnActive,
-                      ]}
-                      onPress={() => setComparisonMode('previous_month')}>
-                      <Text style={styles.chipBtnText}>Mês Anterior</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.chipBtn,
-                        comparisonMode === 'previous_year' && styles.chipBtnActive,
-                      ]}
-                      onPress={() => setComparisonMode('previous_year')}>
-                      <Text style={styles.chipBtnText}>Ano Anterior</Text>
-                    </TouchableOpacity>
-                  </View>
+                <Text style={styles.cardTitle}>Comparação Lado a Lado</Text>
+                <View style={styles.filterRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.chipBtn,
+                      comparisonMode === 'previous_month' && styles.chipBtnActive,
+                    ]}
+                    onPress={() => setComparisonMode('previous_month')}>
+                    <Text style={styles.chipBtnText}>Mês Anterior</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.chipBtn,
+                      comparisonMode === 'previous_year' && styles.chipBtnActive,
+                    ]}
+                    onPress={() => setComparisonMode('previous_year')}>
+                    <Text style={styles.chipBtnText}>Ano Anterior</Text>
+                  </TouchableOpacity>
                 </View>
                 <Text style={styles.cardSubtitle}>
                   {comparison.currentLabel} vs {comparison.baselineLabel} (Variação:{' '}
@@ -520,7 +543,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Gastos por Dia da Semana (US60)</Text>
+                <Text style={styles.cardTitle}>Gastos por Dia da Semana</Text>
                 <SvgBarChart
                   data={weekdayRows.map((w) => ({
                     label: w.shortName,
@@ -532,7 +555,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Seu Consumo vs Média Nacional IBGE/POF (US63)</Text>
+                <Text style={styles.cardTitle}>Seu Consumo vs Média Nacional IBGE/POF</Text>
                 <Text style={styles.cardSubtitle}>
                   Fonte: {nationalBenchmarks[0]?.source === 'IBGE-API' ? 'Online (IBGE API)' : 'Offline / Cache POF'}
                 </Text>
@@ -598,7 +621,7 @@ export function ReportsScreen() {
                 options={{ format: 'png', quality: 0.95 }}
                 style={styles.captureContainer}>
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Relatório Anual Consolidado {selectedYear} (US57)</Text>
+                  <Text style={styles.cardTitle}>Relatório Anual Consolidado {selectedYear}</Text>
                   <View style={styles.kpiGrid}>
                     <View style={styles.kpiCard}>
                       <Text style={styles.kpiLabel}>Receita Anual</Text>
@@ -643,7 +666,7 @@ export function ReportsScreen() {
               </ViewShot>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Grade Anual Mês a Mês (US58)</Text>
+                <Text style={styles.cardTitle}>Grade Anual Mês a Mês</Text>
                 <View style={styles.annualGrid}>
                   {annualReport.months.map((m) => (
                     <TouchableOpacity
@@ -674,7 +697,7 @@ export function ReportsScreen() {
           {!isQuickViewMode && activeTab === 'previsoes' && monthForecast && balanceForecast30d && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Gasto Diário Médio e Previsão do Mês (US66–US67)</Text>
+                <Text style={styles.cardTitle}>Gasto Diário Médio e Previsão do Mês</Text>
                 <View style={styles.kpiGrid}>
                   <View style={styles.kpiCard}>
                     <Text style={styles.kpiLabel}>Média Diária ({monthForecast.daysElapsed}d)</Text>
@@ -705,7 +728,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Previsão de Saldo — Próximos 30 Dias (US68)</Text>
+                <Text style={styles.cardTitle}>Previsão de Saldo — Próximos 30 Dias</Text>
                 <Text style={styles.cardSubtitle}>
                   Média móvel 7d: {formatMoneyValue(balanceForecast30d.movingAverage7dDailyExpense, isPrivacyEnabled)}/dia • 30d:{' '}
                   {formatMoneyValue(balanceForecast30d.movingAverage30dDailyExpense, isPrivacyEnabled)}/dia
@@ -731,7 +754,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Categorias com Aumento de Gastos (US64)</Text>
+                <Text style={styles.cardTitle}>Categorias com Aumento de Gastos</Text>
                 {anomalies.length === 0 ? (
                   <Text style={styles.mutedText}>
                     Nenhum aumento significativo em relação à média dos últimos meses.
@@ -750,7 +773,7 @@ export function ReportsScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Recomendações de Economia (US65)</Text>
+                <Text style={styles.cardTitle}>Recomendações de Economia</Text>
                 {recommendations.length === 0 ? (
                   <Text style={styles.mutedText}>
                     Seus gastos atuais estão equilibrados frente aos orçamentos definidos.
@@ -807,9 +830,11 @@ const styles = StyleSheet.create({
   quickBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#2563EB',
@@ -820,49 +845,63 @@ const styles = StyleSheet.create({
   },
   quickBtnText: {
     color: '#60A5FA',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   periodBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 20,
+    gap: 16,
     paddingVertical: 10,
   },
   periodArrow: {
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: '#1E293B',
-  },
-  periodLabel: {
-    color: '#E2E8F0',
-    fontSize: 15,
-    fontWeight: '600',
-    minWidth: 160,
-    textAlign: 'center',
-  },
-  tabsRow: {
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    gap: 8,
-  },
-  tabPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  periodLabel: {
+    color: '#E2E8F0',
+    fontSize: 16,
+    fontWeight: '700',
+    minWidth: 170,
+    textAlign: 'center',
+  },
+  tabsScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  tabsRow: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 12,
+    gap: 8,
+    alignItems: 'center',
+  },
+  tabPill: {
+    minHeight: 42,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabPillActive: {
     backgroundColor: '#2563EB',
     borderColor: '#2563EB',
   },
   tabText: {
-    color: '#94A3B8',
-    fontSize: 13,
-    fontWeight: '600',
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontWeight: '700',
   },
   tabTextActive: {
     color: '#FFFFFF',
@@ -958,24 +997,33 @@ const styles = StyleSheet.create({
   },
   inlineRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 2,
   },
   chipBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: 40,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 8,
     backgroundColor: '#0F172A',
     borderWidth: 1,
     borderColor: '#334155',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipBtnActive: {
     backgroundColor: '#2563EB',
     borderColor: '#2563EB',
   },
   chipBtnText: {
-    color: '#E2E8F0',
-    fontSize: 11,
-    fontWeight: '600',
+    color: '#F1F5F9',
+    fontSize: 13,
+    fontWeight: '700',
   },
   budgetItemRow: {
     gap: 6,

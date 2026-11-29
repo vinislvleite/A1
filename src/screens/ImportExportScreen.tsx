@@ -72,15 +72,15 @@ export function ImportExportScreen() {
       ]);
       setAccounts(accList);
       setCategories(catList);
-      if (accList.length > 0 && !selectedAccountId) {
-        setSelectedAccountId(accList[0].id);
+      if (accList.length > 0) {
+        setSelectedAccountId((prev) => prev || accList[0].id);
       }
     } catch {
       dialog.toast({ mensagem: 'Erro ao carregar contas e categorias.', tipo: 'erro' });
     } finally {
       setLoading(false);
     }
-  }, [selectedAccountId]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -328,7 +328,7 @@ export function ImportExportScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {activeTab === 'export_csv' && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Exportar Transações para CSV (US73)</Text>
+              <Text style={styles.cardTitle}>Exportar Transações para CSV</Text>
               <Text style={styles.mutedText}>
                 Gera um arquivo CSV UTF-8 compatível com Excel e LibreOffice contendo todas as suas
                 transações, categorias, contas, moedas, tags e membros atribuídos.
@@ -357,7 +357,7 @@ export function ImportExportScreen() {
           {activeTab === 'import_csv' && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Importar CSV com Mapeamento de Colunas (US74)</Text>
+                <Text style={styles.cardTitle}>Importar CSV com Mapeamento de Colunas</Text>
                 {renderAccountSelector()}
 
                 <FinanceButton
@@ -448,7 +448,7 @@ export function ImportExportScreen() {
           {activeTab === 'import_bank' && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Importar Extrato Bancário OFX ou QIF (US75)</Text>
+                <Text style={styles.cardTitle}>Importar Extrato Bancário OFX ou QIF</Text>
                 {renderAccountSelector()}
 
                 <FinanceButton
@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
   tabPill: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   chipBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     backgroundColor: '#0F172A',
     borderWidth: 1,
     borderColor: '#334155',

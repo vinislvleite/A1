@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -32,6 +32,8 @@ export function SharedBudgetScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [budgets, setBudgets] = useState<SharedBudget[]>([]);
   const [selectedBudget, setSelectedBudget] = useState<SharedBudget | null>(null);
+  const selectedBudgetIdRef = useRef<string | null>(null);
+  const hasLoadedOnceRef = useRef<boolean>(false);
   const [members, setMembers] = useState<SharedBudgetMember[]>([]);
   const [activeMemberId, setActiveMemberId] = useState<string | null>(null);
   const [breakdown, setBreakdown] = useState<MemberSpendingBreakdown[]>([]);
@@ -51,8 +53,10 @@ export function SharedBudgetScreen() {
   const [unlockPinInput, setUnlockPinInput] = useState<string>('');
   const [syncPackageText, setSyncPackageText] = useState<string>('');
 
-  const loadSharedData = useCallback(async () => {
-    setLoading(true);
+  const loadSharedData = useCallback(async (preferredBudgetId?: string, silent: boolean = false) => {
+    if (!silent && !hasLoadedOnceRef.current) {
+      setLoading(true);
+    }
     try {
       const service = new SharedBudgetService();
       const [allBudgets, activeMember] = await Promise.all([
@@ -62,10 +66,12 @@ export function SharedBudgetScreen() {
       setBudgets(allBudgets);
       setActiveMemberId(activeMember?.id ?? null);
 
+      const lookupId = preferredBudgetId ?? selectedBudgetIdRef.current;
       const target =
-        (selectedBudget && allBudgets.find((b) => b.id === selectedBudget.id)) ??
+        (lookupId ? allBudgets.find((b) => b.id === lookupId) : null) ??
         allBudgets[0] ??
         null;
+      selectedBudgetIdRef.current = target?.id ?? null;
       setSelectedBudget(target);
 
       if (target) {
@@ -84,18 +90,25 @@ export function SharedBudgetScreen() {
         setMembers([]);
         setBreakdown([]);
       }
+      hasLoadedOnceRef.current = true;
     } catch {
       dialog.toast({ mensagem: 'Erro ao carregar orçamento compartilhado.', tipo: 'erro' });
     } finally {
       setLoading(false);
     }
-  }, [selectedBudget]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadSharedData();
+      loadSharedData(undefined, hasLoadedOnceRef.current);
     }, [loadSharedData])
   );
+
+  const handleSelectBudget = async (budget: SharedBudget) => {
+    selectedBudgetIdRef.current = budget.id;
+    setSelectedBudget(budget);
+    await loadSharedData(budget.id, true);
+  };
 
   const handleCreateBudget = async () => {
     try {
@@ -105,9 +118,10 @@ export function SharedBudgetScreen() {
         totalLimit: Number(budgetLimit.replace(',', '.')) || 0,
       });
       setBudgetName('');
+      selectedBudgetIdRef.current = res.budget.id;
       setSelectedBudget(res.budget);
       dialog.toast({ mensagem: 'Orçamento compartilhado criado!', tipo: 'sucesso' });
-      await loadSharedData();
+      await loadSharedData(res.budget.id, true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao criar orçamento.';
       await dialog.alerta({ titulo: 'Atenção', mensagem: msg, tipo: 'atencao' });
@@ -281,7 +295,7 @@ export function SharedBudgetScreen() {
                 backgroundColor: '#1E293B',
               },
             ]}>
-            <Text style={styles.cardTitle}>Modo Observador — Somente Leitura (US77)</Text>
+            <Text style={styles.cardTitle}>Modo Observador — Somente Leitura</Text>
             {observerState.isObserverMode ? (
               <>
                 <Text style={styles.warnText}>
@@ -322,7 +336,7 @@ export function SharedBudgetScreen() {
           {/* Criar orçamento compartilhado (US76) */}
           {!observerState.isObserverMode && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Criar Orçamento Compartilhado Offline-First (US76)</Text>
+              <Text style={styles.cardTitle}>Criar Orçamento Compartilhado Offline-First</Text>
               <FinanceInput
                 label="Nome do Orçamento Compartilhado"
                 placeholder="Ex.: Orçamento Casa"
@@ -359,7 +373,7 @@ export function SharedBudgetScreen() {
                         styles.chipBtn,
                         selectedBudget.id === b.id && styles.chipBtnActive,
                       ]}
-                      onPress={() => setSelectedBudget(b)}>
+                      onPress={() => handleSelectBudget(b)}>
                       <Text style={styles.chipText}>{b.name}</Text>
                     </TouchableOpacity>
                   ))}
@@ -407,12 +421,12 @@ export function SharedBudgetScreen() {
                       <TouchableOpacity
                         style={[styles.chipBtn, inviteRole === 'editor' && styles.chipBtnActive]}
                         onPress={() => setInviteRole('editor')}>
-                        <Text style={styles.chipText}>Membro Editor (US76)</Text>
+                        <Text style={styles.chipText}>Membro Editor</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[styles.chipBtn, inviteRole === 'observer' && styles.chipBtnActive]}
                         onPress={() => setInviteRole('observer')}>
-                        <Text style={styles.chipText}>Observador Leitura (US77)</Text>
+                        <Text style={styles.chipText}>Observador Leitura</Text>
                       </TouchableOpacity>
                     </View>
                     <FinanceInput
@@ -561,8 +575,8 @@ const styles = StyleSheet.create({
   },
   chipBtn: {
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
     backgroundColor: '#0F172A',
     borderWidth: 1,
     borderColor: '#334155',

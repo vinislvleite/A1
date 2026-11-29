@@ -230,7 +230,7 @@ export function PlanningScreen() {
           {activeTab === 'metas' && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Nova Meta / Reserva de Emergência (US69–US70)</Text>
+                <Text style={styles.cardTitle}>Nova Meta / Reserva de Emergência</Text>
 
                 <View style={styles.rowGap}>
                   <TouchableOpacity
@@ -378,7 +378,7 @@ export function PlanningScreen() {
           {activeTab === 'investimentos' && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Simulador de Juros Compostos (US71)</Text>
+                <Text style={styles.cardTitle}>Simulador de Juros Compostos</Text>
                 <FinanceInput
                   label="Valor Inicial (R$)"
                   keyboardType="numeric"
@@ -450,7 +450,7 @@ export function PlanningScreen() {
           {activeTab === 'aposentadoria' && (
             <View style={styles.section}>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Planejamento de Aposentadoria (US72)</Text>
+                <Text style={styles.cardTitle}>Planejamento de Aposentadoria</Text>
                 <FinanceInput
                   label="Idade Atual"
                   keyboardType="numeric"
@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
   tabPill: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
   chipBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     backgroundColor: '#0F172A',
     borderWidth: 1,
     borderColor: '#334155',

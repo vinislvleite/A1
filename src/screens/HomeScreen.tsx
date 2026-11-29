@@ -514,37 +514,45 @@ export function HomeScreen() {
         </TouchableOpacity>
       )}
 
-      <View style={styles.quickShortcutsRow}>
+      <View style={styles.quickShortcutsGrid}>
         <TouchableOpacity
-          style={styles.quickShortcutBtn}
+          style={styles.quickShortcutGridBtn}
           activeOpacity={0.75}
           onPress={() => router.push('/reports' as unknown as Parameters<typeof router.push>[0])}>
-          <Feather name="pie-chart" size={15} color="#60A5FA" />
-          <Text style={styles.quickShortcutText}>Relatórios</Text>
+          <Feather name="pie-chart" size={16} color="#60A5FA" />
+          <Text style={styles.quickShortcutText} numberOfLines={1}>
+            Relatórios
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.quickShortcutBtn}
+          style={styles.quickShortcutGridBtn}
           activeOpacity={0.75}
           onPress={() => router.push('/planning' as unknown as Parameters<typeof router.push>[0])}>
-          <Feather name="trending-up" size={15} color="#10B981" />
-          <Text style={styles.quickShortcutText}>Planejar</Text>
+          <Feather name="trending-up" size={16} color="#10B981" />
+          <Text style={styles.quickShortcutText} numberOfLines={1}>
+            Planejar
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.quickShortcutBtn}
+          style={styles.quickShortcutGridBtn}
           activeOpacity={0.75}
           onPress={() => router.push('/import-export' as unknown as Parameters<typeof router.push>[0])}>
-          <Feather name="upload" size={15} color="#A78BFA" />
-          <Text style={styles.quickShortcutText}>CSV/OFX</Text>
+          <Feather name="upload" size={16} color="#A78BFA" />
+          <Text style={styles.quickShortcutText} numberOfLines={1}>
+            CSV / OFX
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.quickShortcutBtn}
+          style={styles.quickShortcutGridBtn}
           activeOpacity={0.75}
           onPress={() => router.push('/shared-budget' as unknown as Parameters<typeof router.push>[0])}>
-          <Feather name="users" size={15} color="#38BDF8" />
-          <Text style={styles.quickShortcutText}>Partilha</Text>
+          <Feather name="users" size={16} color="#38BDF8" />
+          <Text style={styles.quickShortcutText} numberOfLines={1}>
+            Partilha
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -1018,12 +1026,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    overflow: 'hidden',
+  },
+  quickShortcutsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 18,
+  },
+  quickShortcutGridBtn: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
     borderRadius: 12,
-    paddingVertical: 11,
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
   },
   quickShortcutText: {
     fontSize: 13,
