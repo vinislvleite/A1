@@ -183,7 +183,8 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     paddingVertical: 13,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
@@ -196,7 +197,8 @@ const styles = StyleSheet.create({
   confirmButton: {
     flex: 1,
     paddingVertical: 13,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

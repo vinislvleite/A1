@@ -925,7 +925,8 @@ const styles = StyleSheet.create({
   },
   btnShare: {
     height: 50,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
@@ -940,7 +941,8 @@ const styles = StyleSheet.create({
   },
   btnEdit: {
     height: 50,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     backgroundColor: '#2563EB',
     flexDirection: 'row',
     alignItems: 'center',
@@ -953,7 +955,8 @@ const styles = StyleSheet.create({
   },
   btnDelete: {
     height: 50,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',

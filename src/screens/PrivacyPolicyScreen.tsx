@@ -366,7 +366,8 @@ const styles = StyleSheet.create({
   },
   btnCleanup: {
     height: 50,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',

@@ -2467,7 +2467,8 @@ const styles = StyleSheet.create({
   btnShare: {
     width: '100%',
     height: 50,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: '#334155',
     backgroundColor: '#1E293B',

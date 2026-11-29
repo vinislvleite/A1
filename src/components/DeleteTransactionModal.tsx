@@ -413,7 +413,8 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
@@ -426,7 +427,8 @@ const styles = StyleSheet.create({
   deleteButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: '#EF4444',
     flexDirection: 'row',
     alignItems: 'center',
