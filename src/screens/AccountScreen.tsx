@@ -360,7 +360,7 @@ export function AccountScreen() {
           </View>
 
           <View style={styles.sectionGroup}>
-            <Text style={styles.sectionTitle}>RELATÓRIOS, METAS, MOEDA E PARTILHA</Text>
+            <Text style={styles.sectionTitle}>RELATÓRIOS, METAS, MOEDA E COMPARTILHADO</Text>
             <View style={styles.infoCard}>
               <TouchableOpacity
                 style={styles.infoRow}

@@ -1,167 +1,172 @@
+<div align="center">
+
 # Orçamento Fácil
+
+**Gestão financeira pessoal 100% Offline-First, privada e completa para Android.**
 
 [![React Native](https://img.shields.io/badge/React_Native-0.86-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo-57-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-Offline_First-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-Schema_v8-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Tests](https://img.shields.io/badge/Jest-175_Testes_OK-10B981?style=for-the-badge&logo=jest&logoColor=white)](#qualidade-e-testes)
+[![Backlog](https://img.shields.io/badge/User_Stories-78%2F78_Concluídas-2563EB?style=for-the-badge)](#backlog-do-produto-78-histórias)
 
-O **Orçamento Fácil** é um aplicativo mobile de controle financeiro pessoal moderno, intuitivo e com foco em **privacidade e segurança**. 
+[Destaques](#-destaques) • [Funcionalidades](#-funcionalidades) • [Arquitetura](#-arquitetura-do-projeto) • [Como Executar](#-como-executar) • [Testes](#-qualidade-e-testes) • [Backlog](#-backlog-do-produto-78-histórias)
 
-Ele segue a arquitetura **Offline-First**, armazenando todos os registros financeiros localmente no dispositivo por meio de um banco de dados SQLite isolado por usuário com criptografia derivada de senha (SHA-256 + HMAC) e sem compartilhamento de dados pessoais com terceiros (LGPD). Recursos opcionais online (cotação cambial via `ExchangeRate-API` e médias nacionais via `IBGE API`) usam estritamente HTTPS com cache local e fallback automático para operação integral sem internet.
-
----
-
-## Destaques da Aplicação
-
-- **Design Fintech Dark Minimalista:** Interface uniforme nos tons `#0F172A`, `#1E293B`, `#2563EB` e `#60A5FA`, com componentes padronizados e microinterações fluidas.
-- **100% Offline e Privacidade Total:** Os dados financeiros permanecem restritos ao armazenamento interno do aparelho celular.
-- **Modo Cortina de Privacidade:** Ocultação e revelação instantânea de saldos e valores monetários em toda a interface com um toque.
-- **Backup Criptografado e Portabilidade:** Rotinas de backup automático diário com rotação interna e suporte à importação/exportação de backups externos em JSON seguro.
-- **Clean Architecture:** Separação estrita entre Apresentação (Screens e Components), Domínio (Entities e UseCases), Dados (Repositories e SQLite) e Serviços de Infraestrutura.
+</div>
 
 ---
 
-## Funcionalidades Principais
+## Sobre o Projeto
 
-### Cartões de Crédito e Contas
-- **Ciclo e Fatura Inteligente:** Cálculo preciso de fechamento inclusivo, vencimento, fatura aberta e limite disponível/utilizado.
-- **Parcelamento Automático:** Divisão de compras em até 48 parcelas mensais (`1/N` a `N/N`) com distribuição automática nos ciclos futuros.
-- **Múltiplas Contas & Extrato Consolidado:** Contas correntes, poupanças e cartões com saldo acumulado progressivo linha a linha e transferências atômicas.
-- **Simulador de Rotativo:** Cálculo imediato de juros compostos sobre o saldo devedor do cartão.
+O **Orçamento Fácil** é um aplicativo mobile de controle financeiro pessoal projetado com foco em **privacidade por design**, **desempenho em larga escala** e **operação integral offline**.
 
-### Orçamentos e Planejamento
-- **Modelos Avançados de Orçamento:** Mensal, anual, flexível (ajuste por receita), base zero (Zero-Based) e por eventos (viagens, festas).
-- **Tetos de Gastos:** Limite diário parametrizável por dia da semana e teto individual por transação com alerta imediato.
-- **Metas por Categoria:** Painel com indicadores visuais de progresso e status em tempo real.
+Todos os dados financeiros são armazenados localmente no dispositivo em um banco **SQLite** isolado por usuário (Schema v8), com senhas protegidas por **SHA-256 + salt**, biometria nativa e backup criptografado com **HMAC**, em total conformidade com a **LGPD**. Consultas externas (cotação cambial via `ExchangeRate-API` e médias nacionais via `IBGE API`) são **estritamente opcionais via HTTPS**, com cache local e fallback automático para uso sem internet.
 
-### Recorrência e Contas a Pagar
-- **Lançamentos Recorrentes:** Projeção e duplicação automática de receitas e despesas mensais com catch-up.
-- **Central de Contas Fixas & Boletos:** Calendário de vencimentos com status (*Pendente*, *Pago*, *Vencendo*) e lembretes antecipados.
-- **Classificação Inteligente:** Tags livres personalizadas, etiquetas visuais coloridas e autossugestão de categorias por palavras-chave.
+---
 
-### Privacidade, Segurança e Sistema
-- **100% Offline & Criptografia:** Persistência relacional em SQLite local com hash SHA-256 e HMAC.
-- **Modo Cortina de Privacidade:** Ocultação e revelação instantânea de todos os saldos e valores monetários com um toque.
-- **Backup Criptografado com Rotação:** Backups diários automáticos (retenção de 7 dias) e importação/exportação externa de arquivo `.json`.
-- **Controle Sensorial:** Alternância entre alertas sonoros e modo silencioso para notificações financeiras.
-- **Diálogos Próprios Padronizados:** Sistema de modais nativo consistente com a identidade dark fintech.
-- **Relatórios e Gráficos SVG (`US53–US62`):** Resumo mensal, evolução semanal/mensal do saldo, KPIs, visão rápida, relatório anual com exportação em imagem PNG (`react-native-view-shot`), grade anual, comparativos mês/ano, gastos por dia da semana, fluxo em cascata e dispersão com correlação de Pearson.
-- **Insights e Previsões (`US63–US68`):** Comparação com média nacional IBGE/POF (HTTPS + fallback offline), alertas de aumento de gastos, recomendações de economia e previsão de saldo para 30 dias com médias móveis.
-- **Planejamento e Simuladores (`US69–US72`):** Metas de economia por saldo acumulado ou aportes, reserva de emergência com cobertura mensal, juros compostos e cálculo atuarial de aposentadoria.
-- **Portabilidade, Partilha e Multi-Moeda (`US73–US78`):** Exportação CSV, importação CSV com mapeamento de colunas, importação bancária OFX/QIF, orçamento compartilhado offline-first com atribuição por membro, modo observador somente leitura e conversão automática de moedas (`ExchangeRate-API` + cache local).
+## Destaques
+
+| Pilar | O que entrega |
+| :--- | :--- |
+| **Offline-First & LGPD** | 100% dos dados ficam no aparelho em SQLite local, sem nuvem obrigatória, sem anúncios e sem rastreamento. |
+| **Design Fintech Dark** | Interface padronizada em `#0F172A`, `#1E293B` e `#2563EB`, com diálogos próprios escuros e zero alertas nativos brancos. |
+| **Modo Cortina de Privacidade** | Um toque na Home oculta instantaneamente saldos, gráficos e valores (`R$ ••••••`) em todas as telas do app. |
+| **Análises & Gráficos SVG** | Gráficos vetoriais nativos (Rosca, Barras, Linha, Cascata e Dispersão com correlação de Pearson) + relatório anual em PNG. |
+| **Portabilidade & Compartilhamento** | Exportação/importação CSV (com escolha de pasta via Android SAF), leitura de extratos OFX/QIF e sincronização offline assinada em SHA-256. |
+| **Clean Architecture** | Camadas desacopladas (`app`, `screens`, `components`, `domain`, `data`, `services`) com TypeScript em modo `strict`. |
+
+---
+
+## Funcionalidades
+
+### 1. Contas, Cartões e Transações
+- **Múltiplas Contas:** Conta Corrente, Poupança e Cartão de Crédito com saldo consolidado, ajuste manual e transferências atômicas entre contas.
+- **Fatura & Parcelamento:** Ciclo de fechamento/vencimento, limite disponível, parcelamento automático em até **48x** e simulador de juros rotativos.
+- **Extrato & Organização:** Busca por texto/notas/tags, filtros combinados, ordenação, comprovante por foto, tags livres, rótulos coloridos e autossugestão de categoria.
+- **Multi-Moeda (`US78`):** Suporte a `BRL`, `USD`, `EUR`, `GBP`, `ARS`, `CAD`, `CHF` e `JPY` com conversão automática no formato `1 USD = X.XX BRL`, preservação histórica da taxa e seletor de Moeda Principal.
+
+### 2. Orçamentos, Tetos e Contas Fixas
+- **Modelos de Orçamento:** Mensal, anual, flexível (baseado na receita), Zero-Based e por eventos (viagens, festas).
+- **Alertas & Tetos:** Limite diário por dia da semana, teto por transação e avisos automáticos ao atingir 90% ou exceder o orçamento.
+- **Recorrência & Contas a Pagar:** Lançamentos recorrentes automáticos com escolha de escopo na exclusão (*Apenas esta ocorrência* / *Esta e as futuras*) e central de contas fixas com lembretes.
+
+### 3. Relatórios, Gráficos e Previsões (`US53–US68`)
+- **Resumo & KPIs + Visão Rápida:** Indicadores do mês, resumo textual automático, gráficos SVG de rosca e barras e modo *Visão Rápida* em tela única.
+- **Evolução & Fluxo:** Evolução do saldo **Mensal / Semanal** com alternância instantânea, **Fluxo de Caixa em Cascata** e **Dispersão (Renda × Gastos)** com coeficiente de Pearson (`r`).
+- **Comparativos & IBGE/POF:** Comparação lado a lado (*Mês Anterior* e *Ano Anterior*), gastos por dia da semana e comparativo com a média nacional brasileira (IBGE API + cache offline).
+- **Anual & Imagem PNG:** Grade anual mês a mês navegável e exportação/compartilhamento do relatório anual consolidado em **PNG** (`react-native-view-shot`).
+- **Previsões & Alertas:** Gasto diário médio, projeção do fechamento do mês, curva de saldo para os **próximos 30 dias**, detecção de aumentos anômalos e recomendações automáticas de economia.
+
+### 4. Planejamento Financeiro & Simuladores (`US69–US72`)
+- **Metas & Reserva de Emergência:** Acompanhamento por *Saldo Atual* ou *Aportes Manuais* (`+ R$ 100`), cálculo automático de 6 meses de gastos e indicador de *meses cobertos*.
+- **Simulador de Juros Compostos:** Projeção mês a mês comparando total investido versus montante final com gráfico SVG.
+- **Plano de Aposentadoria:** Cálculo atuarial com meta necessária, projeção no ritmo atual e aporte mensal recomendado.
+
+### 5. Portabilidade Bancária, Compartilhado e Segurança (`US73–US77`)
+- **CSV, OFX e QIF:** Exportação CSV escolhendo a pasta no aparelho (Android SAF) ou via Share Sheet; importação CSV com mapeamento de colunas e leitura bancária OFX/QIF com categorização automática e deduplicação (`FITID`/assinatura).
+- **Orçamento Compartilhado Offline-First:** Criação e exclusão de orçamentos conjuntos, participantes (*Proprietário*, *Editor*, *Observador*), atribuição de gastos por membro, filtro em Relatórios e troca offline via pacotes assinados com SHA-256 (`.ofsync.json` / `.ofview.json`).
+- **Modo Observador:** Tela somente leitura com PIN opcional, bloqueando criação, edição e exclusão de dados em todo o app.
+- **Backup Criptografado:** Rotação automática de até 7 cópias locais (Schema v8) e restauração validada por senha.
 
 ---
 
 ## Tecnologias Utilizadas
 
-| Camada | Tecnologia | Descrição |
-|---|---|---|
-| **Framework** | [React Native 0.86](https://reactnative.dev/) | Desenvolvimento nativo exclusivo para plataforma Android (6.0+ / API 23+) |
-| **Plataforma** | [Expo 57](https://expo.dev/) | Ferramental moderno com suporte a módulos nativos |
-| **Linguagem** | [TypeScript 6.0](https://www.typescriptlang.org/) | Modo estrito (`strict: true`), tipagem estrita sem uso de `any` |
-| **Roteamento** | [Expo Router](https://docs.expo.dev/router/introduction/) | Navegação baseada em sistema de arquivos |
-| **Banco de Dados** | SQLite Local (`react-native-sqlite-storage`) | Persistência relacional nativa com transações ACID (Schema v8) |
-| **Segurança** | `expo-crypto` e `react-native-encrypted-storage` | Derivação de chaves PBKDF2/SHA-256, HMAC e keychain |
-| **Gráficos e Imagem** | `react-native-svg` e `react-native-view-shot` | Gráficos vetoriais e captura/compartilhamento do relatório anual em PNG |
-| **Arquivos e Exportação** | `expo-file-system`, `expo-document-picker` e `expo-sharing` | Leitura e gravação de CSV, OFX, QIF e pacotes compartilhados offline |
-| **Ícones** | [Feather Icons](https://feathericons.com/) | Conjunto vetorial via `@expo/vector-icons` |
+| Camada | Tecnologia | Uso no Projeto |
+| :--- | :--- | :--- |
+| **Framework** | [React Native 0.86](https://reactnative.dev/) | Aplicativo nativo para Android (API 24+ / Android 7.0+) |
+| **Plataforma** | [Expo 57](https://expo.dev/) + [Expo Router](https://docs.expo.dev/router/introduction/) | Módulos nativos e navegação baseada em arquivos |
+| **Linguagem** | [TypeScript](https://www.typescriptlang.org/) (`strict: true`) | Tipagem estrita em toda a base de código |
+| **Banco de Dados** | SQLite Local (`react-native-sqlite-storage`) | Persistência relacional ACID com 8 migrações versionadas |
+| **Segurança** | `expo-crypto`, `expo-local-authentication`, `react-native-encrypted-storage` | SHA-256 + salt, HMAC, biometria e armazenamento seguro |
+| **Gráficos & Imagem** | `react-native-svg`, `react-native-view-shot` | Gráficos vetoriais e exportação do relatório anual em PNG |
+| **Arquivos & Share** | `expo-file-system`, `expo-document-picker`, `expo-sharing` | Seletor de pastas SAF, leitura CSV/OFX/QIF e compartilhamento |
+| **Testes** | [Jest](https://jestjs.io/) | 11 suítes automatizadas (unitários, integração e regressão) |
 
 ---
 
 ## Arquitetura do Projeto
 
-O código segue os princípios de **Clean Architecture** e **Domain-Driven Design (DDD)**:
-
 ```text
 orcamentofacil/
 ├── src/
-│   ├── app/                      # Rotas e navegação via Expo Router
-│   │   ├── _layout.tsx           # Layout raiz com tema escuro e StatusBar
-│   │   ├── (tabs)/               # Abas principais (Home, Transações, Orçamentos, Contas)
-│   │   ├── spending-goals.tsx    # Rota da Tela de Metas de Gastos
-│   │   ├── statement.tsx         # Rota do Extrato Bancário Consolidado
-│   │   ├── bills.tsx             # Rota de Contas Fixas e Recorrentes
-│   │   ├── card-detail.tsx       # Rota de Fatura e Detalhes do Cartão
-│   │   ├── backup.tsx            # Rota de Backup e Segurança
-│   │   └── ...
-│   ├── components/               # Componentes reutilizáveis (MoneyText, Modais, Cards)
-│   ├── context/                  # Provedores de estado global (PrivacyContext)
+│   ├── app/                      # Rotas Expo Router ((tabs), reports, planning, import-export, shared-budget...)
+│   ├── components/               # Componentes reutilizáveis (charts/, dialogs/, finance-login/, MoneyText, Modais)
+│   ├── context/                  # Estado global (PrivacyContext)
 │   ├── data/
-│   │   ├── database/             # Instância SQLite, DDL de esquemas e migrações versionadas
-│   │   └── repositories/         # Padrão Repository (Account, Transaction, Budget, Bill)
+│   │   ├── database/             # SQLiteDatabase, schema.ts, seed.ts e migrations/ (v1 a v8)
+│   │   └── repositories/         # Repositories (Account, Transaction, Budget, Goal, Bill, SharedBudget, Cache...)
 │   ├── domain/
-│   │   ├── entities/             # Modelos de domínio (Transaction, Account, Budget, RecurringBill)
-│   │   └── usecases/             # Casos de uso de negócio (Balance, Invoice, Goals, etc.)
-│   ├── screens/                  # Telas com interface visual e orquestração de estados
-│   ├── services/                 # Serviços de infraestrutura (BackupService, NotificationService, Sugestões)
-│   └── utils/                    # Funções utilitárias (moeda, datas, UUID, validações)
-├── .gitignore                    # Regras de exclusão de artefatos temporários e segredos
-├── app.json                      # Configurações do Expo
-├── package.json                  # Dependências e scripts npm
-└── tsconfig.json                 # Configurações do TypeScript
+│   │   ├── entities/             # Modelos de domínio (Transaction, Account, Budget, Sprint3...)
+│   │   └── usecases/             # Regras de negócio (ReportsAnalytics, FinancialInsights, FinancialForecast, Planning...)
+│   ├── screens/                  # Telas e orquestração de UI
+│   ├── services/                 # Infraestrutura (Auth, Backup, DataPortability, SharedBudget, ExchangeRate, NationalStats...)
+│   └── utils/                    # Utilitários (datas, UUID, formatação)
+├── __tests__/                    # 11 suítes Jest (175 testes automatizados)
+├── docs/                         # Plano de testes manuais da Sprint 3 (Markdown e PDF)
+└── package.json
 ```
-
----
-
-## Pré-requisitos
-
-1. **[Node.js](https://nodejs.org/)** (v18.x ou superior)
-2. **npm** (incluso com o Node.js)
-3. **Ambiente Móvel:**
-   - **Android:** [Android Studio](https://developer.android.com/studio) com emulador AVD configurado e variáveis `ANDROID_HOME` e `adb` presentes no PATH.
-   - **Dispositivo Físico:** Celular Android com depuração USB habilitada ou aplicativo [Expo Go](https://expo.dev/go).
 
 ---
 
 ## Como Executar
 
-### 1. Clonar o repositório
-```bash
-git clone <URL_DO_REPOSITORIO>
-cd orcamentofacil
-```
+### Pré-requisitos
+- **Node.js** `v18+` e **npm**
+- **Android Studio / SDK** com `adb` configurado (para emulador ou celular Android via USB)
 
-### 2. Instalar as dependências
+### 1. Instalar dependências e validar
 ```bash
+git clone https://github.com/vinislvleite/A1.git
+cd A1
 npm install
-```
-
-### 3. Checagem de tipos TypeScript
-```bash
 npx tsc --noEmit
+npm test -- --no-coverage
 ```
 
-### 4. Iniciar a aplicação
-
-**Modo Android Direto:**
+### 2. Executar em desenvolvimento
 ```bash
 npm run android
-```
-
-**Modo Metro Bundler (Expo):**
-```bash
+# ou
 npx expo start
 ```
-No terminal do Metro, pressione:
-- `a` para abrir no Emulador Android
-- `w` para abrir a versão Web
-- `r` para recarregar a aplicação
+
+### 3. Gerar APK Release Universal (Celular `arm64-v8a` + Emulador `x86_64`)
+```bash
+cd android
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+```
+O APK gerado ficará em `android/app/build/outputs/apk/release/app-release.apk`.
+
+### Conta de Demonstração (Seed Automático)
+Ao abrir o aplicativo, uma conta de demonstração com histórico mensal, ano anterior e orçamentos por categoria é criada automaticamente:
+- **Usuário:** `vinileite` (ou `teste@orcamentofacil.com`)
+- **Senha:** `Teste123!`
+
+---
+
+## Qualidade e Testes
+
+- **Tipagem estrita:** `npx tsc --noEmit` — **0 erros**.
+- **Testes automatizados (`npm test -- --no-coverage`):** **11/11 suítes** e **175/175 testes** passando, cobrindo migrações SQLite v1–v8, utilitários de data, contas/cartões/faturas, orçamentos/tetos, backup criptografado, sistema de diálogos, relatórios/gráficos, previsões/simuladores, CSV/OFX/QIF, orçamento compartilhado, modo observador e multi-moeda.
+- **Testes manuais (Sprint 3):** **31/31 casos (`CT01`–`CT31`)** documentados em [docs/plano-de-testes-sprint-3.md](docs/plano-de-testes-sprint-3.md) e validados em Android.
 
 ---
 
 ## Backlog do Produto (78 Histórias)
 
 | Sprint | Foco Principal | Histórias | Status |
-|---|---|:---:|:---:|
-| **Sprint 1** | **Fundação:** Autenticação biométrica, contas, transações, categorias e extrato | US01 a US26 | Concluída |
-| **Sprint 2** | **Inteligência:** Recorrência, parcelamento, faturas, tetos, backup e modo sensorial | US27 a US52 | Concluída |
-| **Sprint 3** | **Análise Avançada:** Gráficos, relatórios anuais, projeções de saldo, planejamento, CSV/OFX/QIF, partilha offline-first e multi-moeda | US53 a US78 | Concluída |
+| :--- | :--- | :---: | :---: |
+| **Sprint 1** | **Fundação:** Autenticação biométrica, contas, transações, categorias e extrato | `US01`–`US26` | Concluída |
+| **Sprint 2** | **Inteligência:** Recorrência, parcelamento, faturas, tetos, backup e modo privacidade | `US27`–`US52` | Concluída |
+| **Sprint 3** | **Análise Avançada:** Gráficos SVG, relatório anual PNG, IBGE, previsões, simuladores, CSV/OFX/QIF, compartilhamento offline e multi-moeda | `US53`–`US78` | Concluída |
 
 <details>
 <summary><b>Ver detalhamento da Sprint 1 (US01 a US26)</b></summary>
 
 | # | História |
-|---|---|
+| :--- | :--- |
 | US01 | Fazer login com e-mail/usuário e senha, para acessar os dados financeiros com segurança. |
 | US02 | Ativar a autenticação por impressão digital para abrir o aplicativo, para adicionar uma camada extra de segurança. |
 | US03 | Registrar uma transação informando valor, data, descrição, categoria e tipo, para manter o controle financeiro. |
@@ -195,7 +200,7 @@ No terminal do Metro, pressione:
 <summary><b>Ver detalhamento da Sprint 2 (US27 a US52)</b></summary>
 
 | # | História |
-|---|---|
+| :--- | :--- |
 | US27 | Categorizar uma transação como recorrente, duplicada automaticamente no mês seguinte. |
 | US28 | Parcelar uma despesa em várias parcelas, distribuídas automaticamente ao longo dos meses seguintes. |
 | US29 | Informar a fatura do cartão de crédito e visualizar valor gasto, limite disponível e vencimento. |
@@ -229,7 +234,7 @@ No terminal do Metro, pressione:
 <summary><b>Ver detalhamento da Sprint 3 (US53 a US78)</b></summary>
 
 | # | História |
-|---|---|
+| :--- | :--- |
 | US53 | Visualizar um relatório mensal com receitas, despesas, saldo e gastos por categoria, em texto e gráfico. |
 | US54 | Visualizar um gráfico de evolução do saldo ao longo do tempo. |
 | US55 | Visualizar um dashboard com indicadores-chave em cards. |
@@ -263,17 +268,15 @@ No terminal do Metro, pressione:
 
 ## Requisitos Não Funcionais
 
-- **Compatibilidade Android Exclusiva:** Desenvolvido exclusivamente para a plataforma Android (API 23+ / Android 6.0 Marshmallow ou superior) em React Native.
-- **Criptografia Local, Privacidade e LGPD:** Todos os dados financeiros são criptografados/armazenados localmente via SQLite, `react-native-encrypted-storage`, SHA-256 e HMAC sem compartilhamento com terceiros (em conformidade com a LGPD); consultas opcionais externas usam estritamente HTTPS.
-- **Identidade Visual:** Design system neutro fintech em tons de azul e cinza escuros (`#0F172A`, `#1E293B`, `#2563EB`), fontes claras e legíveis, com botões de ação grandes e bem espaçados.
-- **Desempenho e Escala (10.000 Transações):** Carregamento inicial inferior a 1,5s; listagem e filtragem abaixo de 300ms testadas com até 10.000 transações utilizando paginação, virtualização (`FlatList`) e índices SQLite.
-- **Eficiência Energética:** Gerenciamento via `AppState` para suspender operações em segundo plano e preservar bateria.
-- **Clean Architecture:** Desacoplamento estrito entre apresentação, casos de uso, repositórios, serviços e banco de dados.
-- **Logs Não Sensíveis e Auditoria:** Registro restrito a erros críticos e tentativas de acesso não autorizado (incluindo login inválido e bloqueios do modo observador), sem captura de dados sensíveis e retenção máxima de 15 dias.
-- **Resiliência de Rede e Offline-First:** Testado sob condições online e offline (inclusive em partilha local via pacotes assinados, conversão cambial e comparação nacional com fallback), garantindo operação contínua dos recursos principais sem internet.
+- **Plataforma Android:** Desenvolvido em React Native + Expo para Android com suporte universal (`arm64-v8a` e `x86_64`).
+- **Segurança & LGPD:** Dados armazenados exclusivamente no aparelho (SQLite + `react-native-encrypted-storage` + SHA-256 + HMAC), com consultas externas opcionais restritas a HTTPS.
+- **Desempenho & Escala:** Carregamento inicial `< 1,5s` e listagem/filtragem `< 300ms` testadas com até **10.000 transações** usando paginação, `FlatList` e índices SQLite.
+- **Eficiência Energética:** Controle de ciclo de vida via `AppState` para suspender tarefas em segundo plano.
+- **Auditoria Segura:** Logs restritos a erros críticos e tentativas não autorizadas, sem dados sensíveis e com retenção máxima de 15 dias.
+- **Resiliência Offline-First:** Operação contínua sem internet, com cache local e fallback automático em câmbio e comparativo nacional IBGE.
 
 ---
 
 ## Easter Egg
 
-ShiroBonzinho dentro de `src/app/index.tsx`.
+`//Shirinho` em `src/app/index.tsx`.

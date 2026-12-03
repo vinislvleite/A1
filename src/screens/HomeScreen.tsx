@@ -551,7 +551,7 @@ export function HomeScreen() {
           onPress={() => router.push('/shared-budget' as unknown as Parameters<typeof router.push>[0])}>
           <Feather name="users" size={16} color="#38BDF8" />
           <Text style={styles.quickShortcutText} numberOfLines={1}>
-            Partilha
+            Compartilhado
           </Text>
         </TouchableOpacity>
       </View>

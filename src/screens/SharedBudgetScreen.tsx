@@ -7,6 +7,8 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -26,6 +28,23 @@ import { formatMoneyValue } from '../components/MoneyText';
 import { usePrivacyMode } from '../context/PrivacyContext';
 import { dialog } from '../components/dialogs';
 
+const formatCurrencyInput = (rawText: string): string => {
+  const cleanDigits = rawText.replace(/\D/g, '').slice(0, 12);
+  if (!cleanDigits) return '';
+  const cents = parseInt(cleanDigits, 10);
+  if (cents === 0) return '';
+  return (cents / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const parseCurrencyValue = (formattedText: string): number => {
+  const cleanDigits = formattedText.replace(/\D/g, '');
+  if (!cleanDigits) return 0;
+  return parseInt(cleanDigits, 10) / 100;
+};
+
 export function SharedBudgetScreen() {
   const { isPrivacyEnabled } = usePrivacyMode();
   const observerState = useObserverMode();
@@ -40,7 +59,7 @@ export function SharedBudgetScreen() {
 
   const [budgetName, setBudgetName] = useState<string>('');
   const [ownerName, setOwnerName] = useState<string>('Vinicius');
-  const [budgetLimit, setBudgetLimit] = useState<string>('5000');
+  const [budgetLimit, setBudgetLimit] = useState<string>('5.000,00');
 
   const [inviteName, setInviteName] = useState<string>('');
   const [inviteIdentifier, setInviteIdentifier] = useState<string>('');
@@ -112,7 +131,7 @@ export function SharedBudgetScreen() {
       const res = await new SharedBudgetService().createSharedBudget({
         name: budgetName,
         ownerName,
-        totalLimit: Number(budgetLimit.replace(',', '.')) || 0,
+        totalLimit: parseCurrencyValue(budgetLimit),
       });
       setBudgetName('');
       selectedBudgetIdRef.current = res.budget.id;
@@ -165,9 +184,30 @@ export function SharedBudgetScreen() {
     try {
       await new SharedBudgetService().revokeMember(member.id);
       dialog.toast({ mensagem: `Acesso de ${member.name} revogado.`, tipo: 'informacao' });
-      await loadSharedData();
+      await loadSharedData(undefined, true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao revogar membro.';
+      await dialog.alerta({ titulo: 'Erro', mensagem: msg, tipo: 'erro' });
+    }
+  };
+
+  const handleDeleteBudget = async (budget: SharedBudget) => {
+    const confirmed = await dialog.confirm({
+      titulo: 'Excluir orçamento compartilhado',
+      mensagem: `Deseja remover "${budget.name}" e seus participantes? Suas transações continuarão salvas como individuais.`,
+      variante: 'perigo',
+      rotuloConfirmar: 'Excluir',
+      rotuloCancelar: 'Cancelar',
+    });
+    if (!confirmed) return;
+
+    try {
+      await new SharedBudgetService().deleteSharedBudget(budget.id);
+      selectedBudgetIdRef.current = null;
+      dialog.toast({ mensagem: `Orçamento "${budget.name}" excluído.`, tipo: 'sucesso' });
+      await loadSharedData(undefined, true);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Erro ao excluir orçamento.';
       await dialog.alerta({ titulo: 'Erro', mensagem: msg, tipo: 'erro' });
     }
   };
@@ -282,7 +322,14 @@ export function SharedBudgetScreen() {
           <ActivityIndicator size="large" color="#2563EB" />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
           <View
             style={[
               styles.card,
@@ -344,10 +391,12 @@ export function SharedBudgetScreen() {
                 onChangeText={setOwnerName}
               />
               <FinanceInput
-                label="Teto Mensal Conjunto (R$)"
+                label="Teto Mensal Conjunto"
+                placeholder="0,00"
                 keyboardType="numeric"
+                leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                 value={budgetLimit}
-                onChangeText={setBudgetLimit}
+                onChangeText={(text) => setBudgetLimit(formatCurrencyInput(text))}
               />
               <FinanceButton title="Criar Orçamento Compartilhado" onPress={handleCreateBudget} />
             </View>
@@ -356,9 +405,18 @@ export function SharedBudgetScreen() {
           {selectedBudget && (
             <>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>
-                  {selectedBudget.name} (Código: {selectedBudget.invite_code})
-                </Text>
+                <View style={styles.budgetHeaderRow}>
+                  <Text style={[styles.cardTitle, { flex: 1 }]}>
+                    {selectedBudget.name} (Código: {selectedBudget.invite_code})
+                  </Text>
+                  {!observerState.isObserverMode && (
+                    <TouchableOpacity
+                      style={styles.revokeBtn}
+                      onPress={() => handleDeleteBudget(selectedBudget)}>
+                      <Feather name="trash-2" size={16} color="#F87171" />
+                    </TouchableOpacity>
+                  )}
+                </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                   {budgets.map((b) => (
                     <TouchableOpacity
@@ -493,7 +551,8 @@ export function SharedBudgetScreen() {
               </View>
             </>
           )}
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );
@@ -534,7 +593,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     gap: 14,
-    paddingBottom: 40,
+    paddingBottom: 180,
   },
   card: {
     backgroundColor: '#1E293B',
@@ -631,5 +690,16 @@ const styles = StyleSheet.create({
     color: '#F8FAFC',
     fontSize: 12,
     textAlignVertical: 'top',
+  },
+  currencyPrefix: {
+    color: '#94A3B8',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  budgetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
 });

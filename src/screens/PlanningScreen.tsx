@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,38 @@ import { formatDate, parseBrDate, toIsoDate } from '../utils/date';
 
 type PlanningTab = 'metas' | 'investimentos' | 'aposentadoria';
 
+const formatCurrencyInput = (rawText: string): string => {
+  const cleanDigits = rawText.replace(/\D/g, '').slice(0, 12);
+  if (!cleanDigits) return '';
+  const cents = parseInt(cleanDigits, 10);
+  if (cents === 0) return '';
+  return (cents / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const formatNumberToCurrencyInput = (value: number): string => {
+  if (!Number.isFinite(value) || value <= 0) return '';
+  return value.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const parseCurrencyValue = (formattedText: string): number => {
+  const cleanDigits = formattedText.replace(/\D/g, '');
+  if (!cleanDigits) return 0;
+  return parseInt(cleanDigits, 10) / 100;
+};
+
+const formatRoundedMoney = (value: number, hideValues: boolean): string => {
+  if (hideValues) return 'R$ ••••••';
+  const rounded = Math.round(value);
+  const sign = rounded < 0 ? '-' : '';
+  return `${sign}R$ ${Math.abs(rounded).toLocaleString('pt-BR')}`;
+};
+
 export function PlanningScreen() {
   const { isPrivacyEnabled } = usePrivacyMode();
   const { isObserverMode } = useObserverMode();
@@ -35,16 +67,17 @@ export function PlanningScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [goals, setGoals] = useState<PlanningGoalSummary[]>([]);
   const [suggestedReserveTarget, setSuggestedReserveTarget] = useState<number>(0);
+  const hasLoadedOnceRef = useRef<boolean>(false);
 
   const [goalName, setGoalName] = useState<string>('');
   const [goalTarget, setGoalTarget] = useState<string>('');
   const [goalDeadline, setGoalDeadline] = useState<string>('31/12/2026');
-  const [goalInitialSaved, setGoalInitialSaved] = useState<string>('0');
+  const [goalInitialSaved, setGoalInitialSaved] = useState<string>('');
   const [isReserveMode, setIsReserveMode] = useState<boolean>(false);
   const [trackingMode, setTrackingMode] = useState<GoalTrackingMode>('balance');
 
-  const [invInitial, setInvInitial] = useState<string>('5000');
-  const [invMonthly, setInvMonthly] = useState<string>('500');
+  const [invInitial, setInvInitial] = useState<string>('5.000,00');
+  const [invMonthly, setInvMonthly] = useState<string>('500,00');
   const [invRate, setInvRate] = useState<string>('0.95');
   const [invMonths, setInvMonths] = useState<string>('36');
   const [invResult, setInvResult] = useState<InvestmentSimulationResult | null>(null);
@@ -52,13 +85,15 @@ export function PlanningScreen() {
   const [retAge, setRetAge] = useState<string>('30');
   const [retTargetAge, setRetTargetAge] = useState<string>('65');
   const [retLifeExp, setRetLifeExp] = useState<string>('88');
-  const [retIncome, setRetIncome] = useState<string>('6500');
-  const [retExpense, setRetExpense] = useState<string>('4200');
-  const [retSavings, setRetSavings] = useState<string>('10000');
+  const [retIncome, setRetIncome] = useState<string>('6.500,00');
+  const [retExpense, setRetExpense] = useState<string>('4.200,00');
+  const [retSavings, setRetSavings] = useState<string>('10.000,00');
   const [retResult, setRetResult] = useState<RetirementSimulationResult | null>(null);
 
-  const loadPlanning = useCallback(async () => {
-    setLoading(true);
+  const loadPlanning = useCallback(async (silent: boolean = false) => {
+    if (!silent && !hasLoadedOnceRef.current) {
+      setLoading(true);
+    }
     try {
       const planning = new PlanningUseCase();
       const balUseCase = new CalculateBalanceUseCase();
@@ -70,43 +105,48 @@ export function PlanningScreen() {
       setGoals(list);
       const suggested = Number(((avgMonthlyExp > 0 ? avgMonthlyExp : 2500) * 6).toFixed(2));
       setSuggestedReserveTarget(suggested);
-      setRetSavings(String(Math.max(0, Math.round(balSummary.totalBalance))));
-      setInvResult(
-        planning.simulateCompoundInterest({
-          initialAmount: Number(invInitial) || 5000,
-          monthlyContribution: Number(invMonthly) || 0,
-          monthlyRatePct: Number(invRate) || 0.95,
-          months: Number(invMonths) || 36,
-        })
-      );
-      setRetResult(
-        planning.simulateRetirement({
-          currentAge: Number(retAge) || 30,
-          retirementAge: Number(retTargetAge) || 65,
-          lifeExpectancy: Number(retLifeExp) || 88,
-          currentMonthlyIncome: Number(retIncome) || 6500,
-          expectedMonthlyExpense: Number(retExpense) || 4200,
-          currentSavings: Math.max(0, balSummary.totalBalance),
-        })
-      );
+
+      if (!hasLoadedOnceRef.current) {
+        const initialSavings = Math.max(0, Number(balSummary.totalBalance.toFixed(2)));
+        setRetSavings(formatNumberToCurrencyInput(initialSavings));
+        setInvResult(
+          planning.simulateCompoundInterest({
+            initialAmount: 5000,
+            monthlyContribution: 500,
+            monthlyRatePct: 0.95,
+            months: 36,
+          })
+        );
+        setRetResult(
+          planning.simulateRetirement({
+            currentAge: 30,
+            retirementAge: 65,
+            lifeExpectancy: 88,
+            currentMonthlyIncome: 6500,
+            expectedMonthlyExpense: 4200,
+            currentSavings: initialSavings,
+          })
+        );
+        hasLoadedOnceRef.current = true;
+      }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Erro ao carregar planejamento.';
       dialog.toast({ mensagem: msg, tipo: 'erro' });
     } finally {
       setLoading(false);
     }
-  }, [invInitial, invMonthly, invRate, invMonths, retAge, retTargetAge, retLifeExp, retIncome, retExpense]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadPlanning();
+      loadPlanning(hasLoadedOnceRef.current);
     }, [loadPlanning])
   );
 
   const handleCreateGoalOrReserve = async () => {
     try {
-      const targetNum = Number(goalTarget.replace(',', '.'));
-      const savedNum = Number((goalInitialSaved || '0').replace(',', '.')) || 0;
+      const targetNum = parseCurrencyValue(goalTarget);
+      const savedNum = parseCurrencyValue(goalInitialSaved);
       const parsedDate = parseBrDate(goalDeadline);
       const deadlineIso =
         parsedDate.valid && parsedDate.isoDate
@@ -126,8 +166,9 @@ export function PlanningScreen() {
 
       setGoalName('');
       setGoalTarget('');
+      setGoalInitialSaved('');
       dialog.toast({ mensagem: 'Meta salva com sucesso!', tipo: 'sucesso' });
-      await loadPlanning();
+      await loadPlanning(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao criar meta.';
       await dialog.alerta({ titulo: 'Atenção', mensagem: msg, tipo: 'atencao' });
@@ -139,7 +180,7 @@ export function PlanningScreen() {
       const planning = new PlanningUseCase();
       await planning.contributeToGoal(goal.id, 100);
       dialog.toast({ mensagem: 'Aporte de R$ 100,00 registrado!', tipo: 'sucesso' });
-      await loadPlanning();
+      await loadPlanning(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao registrar aporte.';
       await dialog.alerta({ titulo: 'Erro', mensagem: msg, tipo: 'erro' });
@@ -158,7 +199,7 @@ export function PlanningScreen() {
 
     try {
       await new PlanningUseCase().deleteGoal(goal.id);
-      await loadPlanning();
+      await loadPlanning(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao excluir.';
       await dialog.alerta({ titulo: 'Erro', mensagem: msg, tipo: 'erro' });
@@ -168,8 +209,8 @@ export function PlanningScreen() {
   const handleSimulateInvestment = () => {
     const planning = new PlanningUseCase();
     const res = planning.simulateCompoundInterest({
-      initialAmount: Number(invInitial.replace(',', '.')) || 0,
-      monthlyContribution: Number(invMonthly.replace(',', '.')) || 0,
+      initialAmount: parseCurrencyValue(invInitial),
+      monthlyContribution: parseCurrencyValue(invMonthly),
       monthlyRatePct: Number(invRate.replace(',', '.')) || 0,
       months: Number(invMonths) || 12,
     });
@@ -182,9 +223,9 @@ export function PlanningScreen() {
       currentAge: Number(retAge) || 30,
       retirementAge: Number(retTargetAge) || 65,
       lifeExpectancy: Number(retLifeExp) || 88,
-      currentMonthlyIncome: Number(retIncome.replace(',', '.')) || 0,
-      expectedMonthlyExpense: Number(retExpense.replace(',', '.')) || 0,
-      currentSavings: Number(retSavings.replace(',', '.')) || 0,
+      currentMonthlyIncome: parseCurrencyValue(retIncome),
+      expectedMonthlyExpense: parseCurrencyValue(retExpense),
+      currentSavings: parseCurrencyValue(retSavings),
     });
     setRetResult(res);
   };
@@ -211,7 +252,11 @@ export function PlanningScreen() {
             key={t.id}
             style={[styles.tabPill, activeTab === t.id && styles.tabPillActive]}
             onPress={() => setActiveTab(t.id)}>
-            <Text style={[styles.tabText, activeTab === t.id && styles.tabTextActive]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[styles.tabText, activeTab === t.id && styles.tabTextActive]}>
               {t.label}
             </Text>
           </TouchableOpacity>
@@ -223,7 +268,10 @@ export function PlanningScreen() {
           <ActivityIndicator size="large" color="#2563EB" />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled">
           {activeTab === 'metas' && (
             <View style={styles.section}>
               <View style={styles.card}>
@@ -239,7 +287,7 @@ export function PlanningScreen() {
                     style={[styles.chipBtn, isReserveMode && styles.chipBtnActive]}
                     onPress={() => {
                       setIsReserveMode(true);
-                      if (!goalTarget) setGoalTarget(String(suggestedReserveTarget));
+                      if (!goalTarget) setGoalTarget(formatNumberToCurrencyInput(suggestedReserveTarget));
                       if (!goalName) setGoalName('Reserva de Emergência (6 meses)');
                     }}>
                     <Text style={styles.chipText}>Reserva de Emergência</Text>
@@ -254,11 +302,12 @@ export function PlanningScreen() {
                 />
 
                 <FinanceInput
-                  label="Valor Alvo (R$)"
-                  placeholder={isReserveMode ? `Sugerido: ${suggestedReserveTarget}` : 'Ex.: 10000'}
+                  label="Valor Alvo"
+                  placeholder={isReserveMode ? formatNumberToCurrencyInput(suggestedReserveTarget) || '0,00' : '0,00'}
                   keyboardType="numeric"
+                  leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                   value={goalTarget}
-                  onChangeText={setGoalTarget}
+                  onChangeText={(text) => setGoalTarget(formatCurrencyInput(text))}
                 />
 
                 <FinanceInput
@@ -283,10 +332,12 @@ export function PlanningScreen() {
 
                 {trackingMode === 'manual' && (
                   <FinanceInput
-                    label="Valor Já Reservado (R$)"
+                    label="Valor Já Reservado"
+                    placeholder="0,00"
                     keyboardType="numeric"
+                    leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                     value={goalInitialSaved}
-                    onChangeText={setGoalInitialSaved}
+                    onChangeText={(text) => setGoalInitialSaved(formatCurrencyInput(text))}
                   />
                 )}
 
@@ -351,12 +402,14 @@ export function PlanningScreen() {
 
                       {!isObserverMode && (
                         <View style={styles.goalActions}>
-                          <TouchableOpacity
-                            style={styles.smallBtn}
-                            onPress={() => handleQuickContribution(g)}>
-                            <Feather name="plus-circle" size={14} color="#60A5FA" />
-                            <Text style={styles.smallBtnText}>+ R$ 100</Text>
-                          </TouchableOpacity>
+                          {g.trackingMode === 'manual' && (
+                            <TouchableOpacity
+                              style={styles.smallBtn}
+                              onPress={() => handleQuickContribution(g)}>
+                              <Feather name="plus-circle" size={14} color="#60A5FA" />
+                              <Text style={styles.smallBtnText}>+ R$ 100</Text>
+                            </TouchableOpacity>
+                          )}
                           <TouchableOpacity
                             style={[styles.smallBtn, { borderColor: '#7F1D1D' }]}
                             onPress={() => handleDeleteGoal(g)}>
@@ -377,16 +430,20 @@ export function PlanningScreen() {
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Simulador de Juros Compostos</Text>
                 <FinanceInput
-                  label="Valor Inicial (R$)"
+                  label="Valor Inicial"
+                  placeholder="0,00"
                   keyboardType="numeric"
+                  leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                   value={invInitial}
-                  onChangeText={setInvInitial}
+                  onChangeText={(text) => setInvInitial(formatCurrencyInput(text))}
                 />
                 <FinanceInput
-                  label="Aporte Mensal (R$)"
+                  label="Aporte Mensal"
+                  placeholder="0,00"
                   keyboardType="numeric"
+                  leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                   value={invMonthly}
-                  onChangeText={setInvMonthly}
+                  onChangeText={(text) => setInvMonthly(formatCurrencyInput(text))}
                 />
                 <FinanceInput
                   label="Taxa de Juros Mensal (%)"
@@ -467,48 +524,73 @@ export function PlanningScreen() {
                   onChangeText={setRetLifeExp}
                 />
                 <FinanceInput
-                  label="Renda Mensal Atual (R$)"
+                  label="Renda Mensal Atual"
+                  placeholder="0,00"
                   keyboardType="numeric"
+                  leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                   value={retIncome}
-                  onChangeText={setRetIncome}
+                  onChangeText={(text) => setRetIncome(formatCurrencyInput(text))}
                 />
                 <FinanceInput
-                  label="Expectativa de Gastos Mensais na Aposentadoria (R$)"
+                  label="Expectativa de Gastos Mensais na Aposentadoria"
+                  placeholder="0,00"
                   keyboardType="numeric"
+                  leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                   value={retExpense}
-                  onChangeText={setRetExpense}
+                  onChangeText={(text) => setRetExpense(formatCurrencyInput(text))}
                 />
                 <FinanceInput
-                  label="Patrimônio Atual Acumulado (R$)"
+                  label="Patrimônio Atual Acumulado"
+                  placeholder="0,00"
                   keyboardType="numeric"
+                  leftIcon={<Text style={styles.currencyPrefix}>R$</Text>}
                   value={retSavings}
-                  onChangeText={setRetSavings}
+                  onChangeText={(text) => setRetSavings(formatCurrencyInput(text))}
                 />
                 <FinanceButton title="Calcular Plano Atuarial" onPress={handleSimulateRetirement} />
               </View>
 
               {retResult && (
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Resultado Atuarial</Text>
+                  <Text style={styles.cardTitle}>Resultado do Plano de Aposentadoria</Text>
                   <View style={styles.kpiRow}>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiLabel}>Capital Necessário</Text>
+                      <Text style={styles.kpiLabel}>Meta aos {retResult.retirementAge} anos</Text>
                       <Text style={styles.kpiBlue}>
-                        {formatMoneyValue(retResult.requiredNestEgg, isPrivacyEnabled)}
+                        {formatRoundedMoney(retResult.requiredNestEgg, isPrivacyEnabled)}
+                      </Text>
+                      <Text style={styles.kpiSub}>
+                        Cobre {retResult.yearsInRetirement} anos de gastos
                       </Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiLabel}>Projeção aos {retResult.retirementAge}a</Text>
+                      <Text style={styles.kpiLabel}>No ritmo atual ({retResult.retirementAge}a)</Text>
                       <Text style={retResult.isOnTrack ? styles.kpiGreen : styles.kpiRed}>
-                        {formatMoneyValue(retResult.projectedNestEggAtCurrentPace, isPrivacyEnabled)}
+                        {formatRoundedMoney(retResult.projectedNestEggAtCurrentPace, isPrivacyEnabled)}
+                      </Text>
+                      <Text style={styles.kpiSub}>
+                        {retResult.isOnTrack
+                          ? 'Meta atingida ✓'
+                          : `Faltam ${formatRoundedMoney(
+                              Math.max(
+                                0,
+                                retResult.requiredNestEgg - retResult.projectedNestEggAtCurrentPace
+                              ),
+                              isPrivacyEnabled
+                            )}`}
                       </Text>
                     </View>
                   </View>
-                  <Text style={styles.goalMeta}>
-                    Para atingir o capital atuário em {retResult.yearsToRetirement} anos (cobrindo{' '}
-                    {retResult.yearsInRetirement} anos de usufruto), o aporte mensal recomendado é de{' '}
-                    {formatMoneyValue(retResult.recommendedMonthlySavings, isPrivacyEnabled)}/mês.
-                  </Text>
+                  <View style={styles.kpiBox}>
+                    <Text style={styles.kpiLabel}>Aporte Mensal Recomendado</Text>
+                    <Text style={styles.kpiGreen}>
+                      {formatRoundedMoney(retResult.recommendedMonthlySavings, isPrivacyEnabled)}/mês
+                    </Text>
+                    <Text style={styles.kpiSub}>
+                      Investindo esse valor por {retResult.yearsToRetirement} anos você atinge a meta aos{' '}
+                      {retResult.retirementAge} anos.
+                    </Text>
+                  </View>
                   <SvgLineChart
                     data={retResult.timeline.map((p) => ({
                       label: `${p.age}a`,
@@ -561,20 +643,23 @@ const styles = StyleSheet.create({
   },
   tabPill: {
     flex: 1,
+    minHeight: 42,
+    paddingHorizontal: 6,
     paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   tabPillActive: {
     backgroundColor: '#2563EB',
     borderColor: '#2563EB',
   },
   tabText: {
-    color: '#94A3B8',
-    fontSize: 12,
+    color: '#CBD5E1',
+    fontSize: 13,
     fontWeight: '700',
   },
   tabTextActive: {
@@ -714,6 +799,11 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontSize: 11,
   },
+  kpiSub: {
+    color: '#64748B',
+    fontSize: 11,
+    lineHeight: 15,
+  },
   kpiGreen: {
     color: '#34D399',
     fontSize: 15,
@@ -731,6 +821,11 @@ const styles = StyleSheet.create({
   },
   kpiNeutral: {
     color: '#F8FAFC',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  currencyPrefix: {
+    color: '#94A3B8',
     fontSize: 15,
     fontWeight: '700',
   },

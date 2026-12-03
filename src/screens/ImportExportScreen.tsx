@@ -89,12 +89,21 @@ export function ImportExportScreen() {
     setBusy(true);
     try {
       const service = new DataPortabilityService();
-      const res = await service.exportTransactionsToCsv({ shareAfterWrite });
-      setLastExportPath(res.fileUri);
+      const res = await service.exportTransactionsToCsv({
+        shareAfterWrite,
+        chooseLocation: !shareAfterWrite,
+      });
+      if (res.canceled) {
+        dialog.toast({ mensagem: 'Exportação cancelada.', tipo: 'informacao' });
+        return;
+      }
+      setLastExportPath(res.folderName ? `${res.folderName}/${res.fileName}` : res.fileUri);
       setLastExportRows(res.rowCount);
       await dialog.alerta({
         titulo: 'Exportação CSV Concluída',
-        mensagem: `${res.rowCount} transações exportadas em ${res.fileName}.\nDestino: ${res.fileUri}`,
+        mensagem: res.folderName
+          ? `${res.rowCount} transações salvas em ${res.fileName}.\nPasta: ${res.folderName}`
+          : `${res.rowCount} transações exportadas em ${res.fileName}.`,
         tipo: 'sucesso',
       });
     } catch (err: unknown) {
@@ -549,20 +558,23 @@ const styles = StyleSheet.create({
   },
   tabPill: {
     flex: 1,
+    minHeight: 42,
+    paddingHorizontal: 8,
     paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: '#1E293B',
     borderWidth: 1,
     borderColor: '#334155',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   tabPillActive: {
     backgroundColor: '#2563EB',
     borderColor: '#2563EB',
   },
   tabText: {
-    color: '#94A3B8',
-    fontSize: 12,
+    color: '#CBD5E1',
+    fontSize: 13,
     fontWeight: '700',
   },
   tabTextActive: {

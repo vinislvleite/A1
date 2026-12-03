@@ -160,6 +160,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
   const [exchangeRate, setExchangeRate] = useState<number>(1.0);
   const [ratePreviewLabel, setRatePreviewLabel] = useState<string | null>(null);
   const [sharedMembers, setSharedMembers] = useState<SharedBudgetMember[]>([]);
+  const [sharedBudgetNames, setSharedBudgetNames] = useState<Record<string, string>>({});
   const [selectedMemberId, setSelectedMemberId] = useState<string | undefined>(undefined);
 
   const [manualCategorySelected, setManualCategorySelected] = useState(false);
@@ -196,6 +197,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
           loadedEvents,
           loadedPrimaryCurrency,
           loadedMembers,
+          loadedSharedBudgets,
           activeMember,
         ] = await Promise.all([
           categoryRepo.findAll(),
@@ -205,6 +207,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
           budgetRepo.findAllEvents(),
           exchangeRateService.getPrimaryCurrency(),
           sharedBudgetService.listMembers(),
+          sharedBudgetService.listSharedBudgets(),
           sharedBudgetService.getActiveMember(),
         ]);
         setCategories(loadedCategories);
@@ -214,6 +217,11 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
         setEvents(loadedEvents);
         setPrimaryCurrency(loadedPrimaryCurrency);
         setTransactionCurrency(loadedPrimaryCurrency);
+        const budgetNameMap: Record<string, string> = {};
+        for (const sb of loadedSharedBudgets) {
+          budgetNameMap[sb.id] = sb.name;
+        }
+        setSharedBudgetNames(budgetNameMap);
         const editableMembers = loadedMembers.filter(
           (m) => m.role !== 'observer' && m.status === 'ativo'
         );
@@ -1049,7 +1057,7 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
                     <TouchableOpacity
                       style={[
                         styles.installmentModeBtn,
-                        { paddingHorizontal: 10, paddingVertical: 6 },
+                        { paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center' },
                         !selectedMemberId && styles.installmentModeBtnActive,
                       ]}
                       onPress={() => setSelectedMemberId(undefined)}>
@@ -1061,24 +1069,39 @@ export function TransactionFormScreen({ id, onSuccess }: TransactionFormScreenPr
                         Individual
                       </Text>
                     </TouchableOpacity>
-                    {sharedMembers.map((mem) => (
-                      <TouchableOpacity
-                        key={mem.id}
-                        style={[
-                          styles.installmentModeBtn,
-                          { paddingHorizontal: 10, paddingVertical: 6 },
-                          selectedMemberId === mem.id && styles.installmentModeBtnActive,
-                        ]}
-                        onPress={() => setSelectedMemberId(mem.id)}>
-                        <Text
+                    {sharedMembers.map((mem) => {
+                      const budgetLabel = sharedBudgetNames[mem.shared_budget_id];
+                      const isActive = selectedMemberId === mem.id;
+                      return (
+                        <TouchableOpacity
+                          key={mem.id}
                           style={[
-                            styles.installmentModeText,
-                            selectedMemberId === mem.id && styles.installmentModeTextActive,
-                          ]}>
-                          {mem.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                            styles.installmentModeBtn,
+                            { paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center' },
+                            isActive && styles.installmentModeBtnActive,
+                          ]}
+                          onPress={() => setSelectedMemberId(mem.id)}>
+                          <Text
+                            style={[
+                              styles.installmentModeText,
+                              isActive && styles.installmentModeTextActive,
+                            ]}>
+                            {mem.name}
+                          </Text>
+                          {budgetLabel ? (
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                marginTop: 1,
+                                color: isActive ? '#DBEAFE' : '#64748B',
+                                fontWeight: '500',
+                              }}>
+                              {budgetLabel}
+                            </Text>
+                          ) : null}
+                        </TouchableOpacity>
+                      );
+                    })}
                   </ScrollView>
                 </View>
               ) : null}

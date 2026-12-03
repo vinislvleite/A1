@@ -4,7 +4,76 @@ export interface DevicePickedDocument {
   content: string;
 }
 
+export interface DeviceSavedFileResult {
+  saved: boolean;
+  canceled?: boolean;
+  uri?: string;
+  folderName?: string;
+}
+
+function formatReadableFolderName(name?: string, uri?: string): string {
+  if (name && name.trim().length > 0 && !name.includes('%3A')) {
+    return name.trim();
+  }
+  if (!uri) return 'Pasta selecionada';
+  try {
+    const decoded = decodeURIComponent(uri);
+    const afterColon = decoded.includes(':') ? decoded.split(':').pop() || decoded : decoded;
+    const cleaned = afterColon.replace(/^\/+|\/+$/g, '');
+    return cleaned || 'Armazenamento interno';
+  } catch {
+    return 'Pasta selecionada';
+  }
+}
+
 export class DeviceFileBridge {
+  public static async saveTextWithDirectoryPicker(
+    filename: string,
+    content: string,
+    mimeType: string = 'text/csv'
+  ): Promise<DeviceSavedFileResult> {
+    try {
+      const fsMod = require('expo-file-system') as {
+        Directory?: {
+          pickDirectoryAsync?: (initialUri?: string) => Promise<{
+            uri: string;
+            name?: string;
+            createFile: (name: string, mimeType: string | null) => {
+              uri: string;
+              write: (data: string) => void;
+            };
+          }>;
+        };
+      };
+
+      if (fsMod?.Directory?.pickDirectoryAsync) {
+        const pickedDir = await fsMod.Directory.pickDirectoryAsync();
+        const createdFile = pickedDir.createFile(filename, mimeType);
+        createdFile.write(content);
+        return {
+          saved: true,
+          canceled: false,
+          uri: createdFile.uri,
+          folderName: formatReadableFolderName(pickedDir.name, pickedDir.uri),
+        };
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err ?? '');
+      if (/cancel/i.test(msg)) {
+        return { saved: false, canceled: true };
+      }
+      throw err;
+    }
+
+    const fallbackUri = await DeviceFileBridge.writeTextToDocumentDir(filename, content);
+    return {
+      saved: true,
+      canceled: false,
+      uri: fallbackUri,
+      folderName: 'Documentos do aplicativo',
+    };
+  }
+
   public static async writeTextToDocumentDir(
     filename: string,
     content: string

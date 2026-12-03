@@ -357,10 +357,44 @@ export class DataPortabilityService {
 
   public async exportTransactionsToCsv(options?: {
     shareAfterWrite?: boolean;
-  }): Promise<{ fileUri: string; fileName: string; rowCount: number; csvContent: string }> {
+    chooseLocation?: boolean;
+  }): Promise<{
+    fileUri: string;
+    fileName: string;
+    rowCount: number;
+    csvContent: string;
+    folderName?: string;
+    canceled?: boolean;
+  }> {
     const { csvContent, rowCount } = await this.buildCsvContent();
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const fileName = `orcamento_facil_transacoes_${stamp}.csv`;
+
+    if (options?.chooseLocation) {
+      const saved = await DeviceFileBridge.saveTextWithDirectoryPicker(
+        fileName,
+        csvContent,
+        'text/csv'
+      );
+      if (saved.canceled || !saved.saved || !saved.uri) {
+        return {
+          fileUri: '',
+          fileName,
+          rowCount,
+          csvContent,
+          canceled: true,
+        };
+      }
+      return {
+        fileUri: saved.uri,
+        fileName,
+        rowCount,
+        csvContent,
+        folderName: saved.folderName,
+        canceled: false,
+      };
+    }
+
     const fileUri = await DeviceFileBridge.writeTextToDocumentDir(fileName, csvContent);
 
     if (options?.shareAfterWrite) {
@@ -370,7 +404,7 @@ export class DataPortabilityService {
       });
     }
 
-    return { fileUri, fileName, rowCount, csvContent };
+    return { fileUri, fileName, rowCount, csvContent, canceled: false };
   }
 
   public mapCsvWithColumnMapping(

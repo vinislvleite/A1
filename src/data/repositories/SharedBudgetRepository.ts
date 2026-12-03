@@ -124,6 +124,17 @@ export class SharedBudgetRepository {
   }
 
   public async deleteBudget(id: string): Promise<void> {
+    const members = await this.listMembers(id);
+    const activeMemberId = await this.getActiveMemberId();
+    if (activeMemberId && members.some((m) => m.id === activeMemberId)) {
+      await this.setActiveMemberId(null);
+    }
+    await this.dbManager.executeQuery(
+      `UPDATE transactions
+       SET member_id = NULL
+       WHERE member_id IN (SELECT id FROM shared_budget_members WHERE shared_budget_id = ?);`,
+      [id]
+    );
     await this.dbManager.executeQuery('DELETE FROM shared_budget_members WHERE shared_budget_id = ?;', [id]);
     await this.dbManager.executeQuery('DELETE FROM shared_budgets WHERE id = ?;', [id]);
   }

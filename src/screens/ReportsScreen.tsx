@@ -67,6 +67,7 @@ export function ReportsScreen() {
   const [comparisonMode, setComparisonMode] = useState<'previous_month' | 'previous_year'>('previous_month');
   const [selectedMemberId, setSelectedMemberId] = useState<string | undefined>(undefined);
   const [members, setMembers] = useState<SharedBudgetMember[]>([]);
+  const [sharedBudgetNames, setSharedBudgetNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [sharingAnnualImage, setSharingAnnualImage] = useState<boolean>(false);
 
@@ -126,6 +127,7 @@ export function ReportsScreen() {
 
       const [
         loadedMembers,
+        loadedSharedBudgets,
         rep,
         kpiRes,
         quickRes,
@@ -143,11 +145,12 @@ export function ReportsScreen() {
         bForeRes,
       ] = await Promise.all([
         sharedService.listMembers(),
+        sharedService.listSharedBudgets(),
         analytics.getMonthlyReport(selectedMonth, selectedYear, selectedMemberId),
         analytics.getDashboardKPIs(selectedMonth, selectedYear, selectedMemberId),
         analytics.getQuickOverview(selectedMonth, selectedYear),
-        analytics.getBalanceEvolution({ granularity: 'monthly' }),
-        analytics.getBalanceEvolution({ granularity: 'weekly' }),
+        analytics.getBalanceEvolution({ granularity: 'monthly', periodsCount: 6 }),
+        analytics.getBalanceEvolution({ granularity: 'weekly', periodsCount: 6 }),
         analytics.getCashFlowWaterfall(selectedMonth, selectedYear),
         analytics.getIncomeExpenseScatter(12),
         analytics.compareMonths(selectedMonth, selectedYear, 'previous_month'),
@@ -160,6 +163,11 @@ export function ReportsScreen() {
         forecasts.get30DayBalanceForecast(),
       ]);
 
+      const budgetNameMap: Record<string, string> = {};
+      for (const sb of loadedSharedBudgets) {
+        budgetNameMap[sb.id] = sb.name;
+      }
+      setSharedBudgetNames(budgetNameMap);
       setMembers(loadedMembers.filter((m) => m.role !== 'observer' && m.status === 'ativo'));
       setMonthlyReport(rep);
       setKpis(kpiRes);
@@ -367,18 +375,37 @@ export function ReportsScreen() {
                   <Text style={styles.cardSubtitle}>Filtrar por Membro (Orçamento Compartilhado)</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                     <TouchableOpacity
-                      style={[styles.chipBtn, !selectedMemberId && styles.chipBtnActive]}
+                      style={[styles.chipBtn, { justifyContent: 'center' }, !selectedMemberId && styles.chipBtnActive]}
                       onPress={() => setSelectedMemberId(undefined)}>
                       <Text style={styles.chipBtnText}>Todos</Text>
                     </TouchableOpacity>
-                    {members.map((m) => (
-                      <TouchableOpacity
-                        key={m.id}
-                        style={[styles.chipBtn, selectedMemberId === m.id && styles.chipBtnActive]}
-                        onPress={() => setSelectedMemberId(m.id)}>
-                        <Text style={styles.chipBtnText}>{m.name}</Text>
-                      </TouchableOpacity>
-                    ))}
+                    {members.map((m) => {
+                      const budgetLabel = sharedBudgetNames[m.shared_budget_id];
+                      const isActive = selectedMemberId === m.id;
+                      return (
+                        <TouchableOpacity
+                          key={m.id}
+                          style={[
+                            styles.chipBtn,
+                            { alignItems: 'center' },
+                            isActive && styles.chipBtnActive,
+                          ]}
+                          onPress={() => setSelectedMemberId(m.id)}>
+                          <Text style={styles.chipBtnText}>{m.name}</Text>
+                          {budgetLabel ? (
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                marginTop: 1,
+                                color: isActive ? '#DBEAFE' : '#94A3B8',
+                                fontWeight: '500',
+                              }}>
+                              {budgetLabel}
+                            </Text>
+                          ) : null}
+                        </TouchableOpacity>
+                      );
+                    })}
                   </ScrollView>
                 </View>
               )}
@@ -899,7 +926,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     color: '#CBD5E1',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
   tabTextActive: {

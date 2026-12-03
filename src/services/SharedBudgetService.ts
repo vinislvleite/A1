@@ -129,6 +129,15 @@ export class SharedBudgetService {
     return this.sharedRepo.listBudgets();
   }
 
+  public async deleteSharedBudget(sharedBudgetId: string): Promise<void> {
+    await ObserverModeManager.assertCanMutate('excluir orçamento compartilhado');
+    const existing = await this.sharedRepo.findBudgetById(sharedBudgetId);
+    if (!existing) {
+      throw new Error('Orçamento compartilhado não encontrado.');
+    }
+    await this.sharedRepo.deleteBudget(sharedBudgetId);
+  }
+
   public async listMembers(sharedBudgetId?: string): Promise<SharedBudgetMember[]> {
     return this.sharedRepo.listMembers(sharedBudgetId);
   }

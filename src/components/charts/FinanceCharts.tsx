@@ -423,7 +423,7 @@ export function SvgLineChart({
     : '';
 
   const zeroInRange = minVal < 0 && maxVal > 0;
-  const labelInterval = Math.max(1, Math.ceil(data.length / 5));
+  const labelInterval = data.length <= 6 ? 1 : Math.max(1, Math.ceil(data.length / 6));
 
   return (
     <View style={styles.svgContainer}>
