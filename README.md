@@ -1,17 +1,10 @@
 <div align="center">
 
-# Orçamento Fácil
+<img src="docs/banner.svg" alt="Orçamento Fácil — Gestão financeira pessoal 100% Offline-First para Android" width="100%" />
 
-**Gestão financeira pessoal 100% Offline-First, privada e completa para Android.**
+<br />
 
-[![React Native](https://img.shields.io/badge/React_Native-0.86-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo-57-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-Schema_v8-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/Jest-175_Testes_OK-10B981?style=for-the-badge&logo=jest&logoColor=white)](#qualidade-e-testes)
-[![Backlog](https://img.shields.io/badge/User_Stories-78%2F78_Concluídas-2563EB?style=for-the-badge)](#backlog-do-produto-78-histórias)
-
-[Destaques](#-destaques) • [Funcionalidades](#-funcionalidades) • [Arquitetura](#-arquitetura-do-projeto) • [Como Executar](#-como-executar) • [Testes](#-qualidade-e-testes) • [Backlog](#-backlog-do-produto-78-histórias)
+[Sobre](#sobre-o-projeto) · [Destaques](#destaques) · [Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura-do-projeto) · [Como Executar](#como-executar) · [Testes](#qualidade-e-testes) · [Backlog](#backlog-do-produto-78-histórias)
 
 </div>
 
